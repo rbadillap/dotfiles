@@ -19,7 +19,9 @@ sh -c "$(curl -fsSL https://raw.githubusercontent.com/rbadillap/dotfiles/main/in
 ```
 
 To adapt this personal setup, [install from your fork](docs/02-get-started/01-install.mdx).
-Start with [the docs](docs/index.mdx) to see how it works.
+Start with [the docs](docs/index.mdx) to see how it works. The
+[shell guide](docs/03-your-mac/04-shell-and-terminal.mdx#check-1password-shell-plugins)
+covers 1Password plugin setup and verification in a separate terminal.
 
 ## Agents
 

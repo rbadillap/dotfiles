@@ -127,7 +127,7 @@ changing access, migrating credentials or removing an integration.
 | `src/shims/`             | executables linked first on PATH (`op-plugin`: a CLI through its 1Password plugin, for every process) |
 | `config/*.conf`          | the owner's declarations (data, never executed)         |
 | `config/home/`           | files linked into `~`, mirroring their path             |
-| `config/shell/`          | the owner's zsh files, loaded by `dot init zsh`         |
+| `config/shell/`          | top-level Zsh files load with `dot init zsh`. Source `isolated/op.zsh` only in a separate interactive terminal         |
 | `docs/`                  | the docs, one `.mdx` page per purpose                   |
 | `site/`                  | the docs site (Blume): config, landing page, `package.json` |
 | `tests/`                 | isolated Bats suite, fixtures and mocks. See [tests/README.md](tests/README.md) |
@@ -159,7 +159,7 @@ always writes its own `dot.toml`.
 | Teach agents elsewhere how to use dot | `skills/dot/SKILL.md`; docs/06-agents/index.mdx |
 | Change a language or tool version | `config/home/.config/mise/config.toml` (global); docs/03-your-mac/06-languages.mdx |
 | Add something to the shell         | `config/shell/<topic>.zsh`                            |
-| Check 1Password Shell Plugin setup | `op plugin gh` and `op plugin vercel` in `config/shell.conf` checks the CLI and local setup files. Keep initialization interactive and never load plugins during check or apply. |
+| Check 1Password Shell Plugin setup | `op plugin gh` and `op plugin vercel` in `config/shell.conf` check the CLI and local setup files. Keep initialization interactive and never load plugins during check or apply. |
 | Give every process a CLI's 1Password token | `op shim <cli>` in `config/shell.conf`; a new CLI also needs its case (token variables, login commands) in `src/shims/op-plugin` and in `op_shim` |
 | Limit what agents can do on GitHub | `agent_token` under `[github]` in `dot.toml`, and one token per GitHub owner under `[github.agent_tokens]` (`<owner> = "op://…"`, or `"personal"` for the human's own token through the plugin and its approval prompt; the shim picks it by the repo a command targets), references in the Agents vault, which holds only agent tokens; applied by `op agent-token gh $github.*`; the service account's credential is in the keychain (`dotfiles-op-agents`), stored by the human; docs/04-your-projects/03-accounts/github.mdx |
 | Add a personal value (names, …)    | `dot.toml` (real) and `dot.toml.example` (placeholder) |

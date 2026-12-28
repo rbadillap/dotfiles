@@ -12,7 +12,8 @@ setup() {
   for file in bin src src/{commands,lib,settings} tests tests/{fixtures,mocks} \
               bin/dot src/commands/dot-{check,apply} src/lib/{conf,defaults,file,hammerspoon,keys,link,live,output,run}.sh \
               src/lib/op.sh src/settings/{dock,hammerspoon,mise,op,windows}.sh tests/fixtures/* tests/mocks/system \
-              config config/windows.conf config/home config/home/.hammerspoon config/home/.hammerspoon/*.lua; do
+              config config/shell config/shell/op.zsh config/shell/isolated config/shell/isolated/op.zsh \
+              config/windows.conf config/home config/home/.hammerspoon config/home/.hammerspoon/*.lua; do
     if [[ -L "$file" ]]; then echo "Refusing symlink: $file"; return 1; fi
   done
   cp src/commands/dot-{check,apply} "$REPO/src/commands"
@@ -23,6 +24,9 @@ setup() {
   sed 's|/usr/bin/jq |jq |g' src/lib/op.sh > "$REPO/src/lib/op.sh"
   cp "$FIXTURES/settings.toml" "$REPO/dot.toml"
   cp "$FIXTURES/dock.conf" "$REPO/config"
+  mkdir -p "$REPO/config/shell/isolated"
+  cp config/shell/op.zsh "$REPO/config/shell"
+  cp config/shell/isolated/op.zsh "$REPO/config/shell/isolated"
   cp config/windows.conf "$REPO/config"
   mkdir -p "$REPO/config/home/.hammerspoon"
   cp config/home/.hammerspoon/*.lua "$REPO/config/home/.hammerspoon"

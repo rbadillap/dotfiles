@@ -52,3 +52,58 @@ SCRIPT
   dot_result 1 "op is missing" "" check op plugin vercel
   [ ! -s "$HOME/calls" ]
 }
+
+@test "isolated Zsh loads official plugin functions once and reaches the underlying CLIs" {
+  plugin_files
+  cat > "$HOME/.config/op/plugins.sh" <<'SCRIPT'
+echo loaded >> "$HOME/calls"
+gh() { command gh "$@"; }
+vercel() { command vercel "$@"; }
+SCRIPT
+  for cli in gh vercel; do
+    cat > "$HOME/bin/$cli" <<'SCRIPT'
+#!/bin/sh
+echo "${0##*/} $*" >> "$HOME/calls"
+SCRIPT
+    chmod +x "$HOME/bin/$cli"
+  done
+  # shellcheck disable=SC2016
+  run isolated /bin/zsh -dfi +m -c '
+    source "$1" && source "$1" || exit 1
+    (( $+functions[gh] && $+functions[vercel] )) || exit 2
+    gh repo view && vercel whoami
+  ' zsh "$REPO/config/shell/isolated/op.zsh"
+  [ "$status" -eq 0 ]
+  [ "$(cat "$HOME/calls")" = "loaded
+gh repo view
+vercel whoami" ]
+}
+
+@test "isolated Zsh refuses shims and leaves normal shell initialization alone" {
+  plugin_files
+  local shims="$HOME/.local/share/dotfiles/shims"
+  mkdir -p "$shims"
+  ln -s "$HOME/system" "$shims/gh"
+  # shellcheck disable=SC2016
+  run isolated /bin/zsh -dfi +m -c '
+    source "$1/op.zsh"
+    [[ $(whence -p gh) = "$HOME/.local/share/dotfiles/shims/gh" ]] || exit 2
+    source "$1/isolated/op.zsh"
+  ' zsh "$REPO/config/shell"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"shims"* ]]
+  # shellcheck disable=SC2016
+  local load_plugin='source "$1"'
+  run isolated /bin/zsh -df -c "$load_plugin" zsh "$REPO/config/shell/isolated/op.zsh"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"interactive"* ]]
+  rm "$HOME/.config/op/plugins.sh"
+  run isolated /bin/zsh -dfi +m -c "$load_plugin" zsh "$REPO/config/shell/isolated/op.zsh"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"plugins.sh"* ]]
+  echo 'gh() { return 1; }' > "$HOME/.config/op/plugins.sh"
+  run isolated /bin/zsh -dfi +m -c "$load_plugin" zsh "$REPO/config/shell/isolated/op.zsh"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"both gh and vercel"* ]]
+  [ ! -s "$HOME/calls" ]
+}

@@ -80,6 +80,34 @@ Both check and apply inspect the local files without loading them. A pass
 means the files are present and readable. To verify access, follow the
 account guide for the CLI you use.
 
+### Try the official plugins in a separate terminal
+
+Once both plugins are configured, open a new terminal window on your Mac.
+From the root of your dotfiles checkout, start a disposable interactive
+shell with a clean PATH and no startup files:
+
+```sh
+env -i HOME="$HOME" USER="$USER" TERM="$TERM" \
+  PATH=/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin /bin/zsh -dfi
+```
+
+Inside that shell, load the generated functions and check command resolution:
+
+```sh
+source ./config/shell/isolated/op.zsh || exit 1
+whence -w gh vercel
+whence -p gh vercel
+```
+
+Expect functions or aliases and the underlying Homebrew executables.
+The loader refuses a PATH containing dot's shim directory. It loads
+`~/.config/op/plugins.sh` only once. Keep it out of your startup files.
+
+To verify access, switch to a project you can read and run `gh repo view`,
+`vercel whoami` or `vercel list`. These commands can ask for authorization.
+Type `exit` to return to your regular shell. The trial leaves your normal
+PATH, dot's shims and your login setup in place.
+
 ## Terminal and font
 
 Ghostty, from `config/apps.conf`, includes JetBrains Mono with the Nerd Font
