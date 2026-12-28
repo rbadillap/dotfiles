@@ -39,7 +39,10 @@ windows() {
 @test "Hammerspoon stays open when shortcuts change" {
   windows
   echo running > "$HOME/process"
+  sed 's/^cmd+opt+left 0 25$/cmd+opt+left 0 33/' "$config/tiles" > expected
   dot_result 0 "Reload Config" "write tiles" apply hammerspoon tile cmd+opt+left 0-33
+  diff -u expected "$config/tiles"
+  dot_result 0 "hammerspoon tile" "" apply hammerspoon tile cmd+opt+left 0-33
 }
 
 @test "Hammerspoon skips an inconclusive process check and reports launch failures" {
