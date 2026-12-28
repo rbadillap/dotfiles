@@ -1,3 +1,46 @@
+# A shim can still be on PATH after the underlying CLI was removed.
+op_cli_installed() (
+  set -f
+  IFS=:
+  for dir in $PATH; do
+    case ${dir%/} in ''|"$HOME/.local/share/dotfiles/shims") continue ;; esac
+    if [ -f "$dir/$1" ] && [ -x "$dir/$1" ]; then return 0; fi
+  done
+  return 1
+)
+
+# Only 1Password can initialize a plugin. Inspect the files without loading
+# them or requesting access to a vault, even during apply.
+op_plugin_setup() {
+  for cli in op "$1"; do
+    op_cli_installed "$cli" || { fail "$cli is missing. Run dot apply packages"; return; }
+  done
+
+  # A failed directory lookup can also make a file appear absent.
+  for dir in "$HOME/.config" "$HOME/.config/op" "$HOME/.config/op/plugins"; do
+    if [ -e "$dir" ] || [ -L "$dir" ]; then
+      if [ ! -d "$dir" ] || [ ! -x "$dir" ]; then
+        fail "op plugin $1: cannot access $dir"
+        return
+      fi
+    fi
+  done
+  missing_plugin=0
+  for file in "$HOME/.config/op/plugins/$1.json" "$HOME/.config/op/plugins.sh"; do
+    if [ ! -e "$file" ] && [ ! -L "$file" ]; then
+      missing_plugin=1
+    elif [ ! -f "$file" ] || [ ! -r "$file" ] || [ ! -s "$file" ]; then
+      fail "op plugin $1: cannot read a nonempty setup file at $file"
+      return
+    fi
+  done
+  if [ "$missing_plugin" = 1 ]; then
+    changed "1Password plugin for $1" "missing setup files" "run op plugin init $1 in your terminal"
+  else
+    note "setup files present, login not checked"
+  fi
+}
+
 # Files backed up to 1Password as Document items, via op(1). Used by
 # dot conf; dot check reports the backup's state.
 
