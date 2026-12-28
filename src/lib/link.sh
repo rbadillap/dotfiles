@@ -25,8 +25,7 @@ link() {
       rm "$target"
     elif [ -e "$target" ]; then
       backup=$target.backup
-      [ -e "$backup" ] && backup=$target.backup.$(date +%Y%m%d%H%M%S)
-      mv "$target" "$backup"
+      mv -f "$target" "$backup"
       note "kept the previous file as $(printf %s "$backup" | sed "s#^$HOME#~#")"
     fi
     ln -s "$src" "$target"

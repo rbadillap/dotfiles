@@ -61,9 +61,9 @@ op_secret_exists() {
 
 # op_secret_add <vault> <name>: creates the item with the value on stdin.
 op_secret_add() {
-  /usr/bin/jq -Rs --arg title "$2" '{title: $title, category: "API_CREDENTIAL", tags: ["dotfiles"],
-    fields: [{id: "credential", type: "CONCEALED", label: "credential", value: .}]}' |
-    op item create --vault "$1" --format json - >/dev/null
+  value=$(cat)
+  op item create --vault "$1" --category "API Credential" --title "$2" \
+    --tags dotfiles "credential[concealed]=$value" >/dev/null
 }
 
 # op_secret_update <vault> <name>: replaces the item's value with stdin,

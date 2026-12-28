@@ -30,10 +30,8 @@ default_unset() {
   [ "$1" = -currentHost ] && { host=-currentHost; shift; }
   have=$(defaults $host read "$1" "$2" 2>/dev/null) || return 0
 
-  if [ "$DOT_MODE" = apply ]; then
-    defaults $host delete "$1" "$2"
-    DOT_CHANGED=1
-  fi
+  defaults $host delete "$1" "$2" 2>/dev/null
+  [ "$DOT_MODE" = apply ] && DOT_CHANGED=1
   changed "${host:+$host }$1 $2" "$have" '(unset)'
 }
 
