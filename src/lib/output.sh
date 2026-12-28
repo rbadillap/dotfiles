@@ -72,7 +72,11 @@ report() {
       killall "$p" 2>/dev/null || true   # may not be running yet
       sleep 1
       pgrep -xq "$p" || open -a "$p" 2>/dev/null || true
-      if pgrep -xq "$p"; then echo "Restarted $p."; else echo "Could not restart $p; open it by hand."; fi
+      if pgrep -xq "$p"; then
+        echo "Restarted $p."
+      else
+        fail "Could not restart $p. Check whether it is running and open it manually if needed."
+      fi
     done < "$DOT_RESTARTS"
   fi
   if [ -s "$DOT_EFFECTS" ]; then

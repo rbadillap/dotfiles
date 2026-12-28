@@ -33,7 +33,9 @@ dot apply keyboard repeat-rate 1    # try one setting, not saved anywhere
 `check` never changes anything and never asks for a password or Touch ID.
 `apply` changes only what differs, so running it twice is safe. At the end
 it restarts the apps that need it and lists anything left for you, such as
-logging out.
+logging out. If an app fails to restart, `apply` names it, finishes the
+remaining restarts and exits with code `1`. Changes already made stay in
+place. Check whether the app is running and open it manually if needed.
 
 ## Try before you keep
 

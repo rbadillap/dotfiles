@@ -65,6 +65,25 @@ windows() {
   dot_result 1 "Could not open Hammerspoon" "open Hammerspoon" apply windows
 }
 
+@test "a failed Hammerspoon restart returns 1 and later restarts still run" {
+  windows
+  echo running > "$HOME/process"
+  rm "$config/init.lua"
+  touch "$HOME/refuse"
+  echo 0 > "$HOME/autohide"
+  cat "$REPO/config/dock.conf" >> "$REPO/config/windows.conf"
+
+  dot_result 1 "Could not restart Hammerspoon" "defaults write com.apple.dock autohide -bool true
+killall Hammerspoon
+open Hammerspoon
+killall Dock" apply windows
+  [[ "$output" == *"Restarted Dock."* ]]
+  [[ "$output" == *"Errors found."* ]]
+  [ -L "$config/init.lua" ]
+  rm "$HOME/refuse"
+  dot_result 0 "config linked" "open Hammerspoon" apply windows
+}
+
 @test "Hammerspoon stays closed for an unrelated setting or a broken config" {
   windows
   dot_result 0 "native-tiling" "" apply windows native-tiling false

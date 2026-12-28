@@ -21,7 +21,7 @@
 #
 # EXIT CODES
 #   0  applied, or nothing to do
-#   1  a setting had an error
+#   1  a setting or an app restart failed
 #   2  bad usage, unknown file, or dot.toml missing or invalid
 set -eu
 DOT_MODE=apply
