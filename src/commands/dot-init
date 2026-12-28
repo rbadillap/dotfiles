@@ -4,7 +4,7 @@
 # Group: additional
 #
 # Prints zsh code that sets up Homebrew, the dot command (which takes you into
-# the repo after dot clone, dot fork and dot cd), its completion, and then
+# the repo after dot clone and dot cd), its completion, and then
 # loads your files in config/shell/. `dot apply shell` adds the line that
 # evaluates it to ~/.zshrc:
 #
@@ -22,10 +22,10 @@ export DOT_ROOT=$(shquote "$DOT_ROOT")
 # Homebrew: PATH, MANPATH and completions for everything it installs.
 [[ -x /opt/homebrew/bin/brew ]] && eval "\$(/opt/homebrew/bin/brew shellenv)"
 
-# dot. clone, fork and cd print a path; the shell then goes there.
+# dot. clone and cd print a path; the shell then goes there.
 dot() {
   case "\$1" in
-    clone|fork|cd)
+    clone|cd)
       case " \$* " in *" -h "*|*" --help "*) $dot_bin "\$@"; return ;; esac
       local dir
       dir=\$($dot_bin "\$@") || return

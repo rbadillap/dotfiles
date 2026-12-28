@@ -33,13 +33,13 @@ Run freely (they change nothing and never ask for Touch ID):
 
 - `dot check [<file>]`: compares the Mac with `config/`.
 - `dot explain [<topic>]`, `dot doctor`, `dot --help`, `dot <cmd> --help`.
-- `dot clone <repo> --resolve`: prints `owner/repo` without cloning.
+- `dot clone --resolve <repo>`: prints `owner/repo` without cloning.
 
 Ask first:
 
 - `dot apply`, `dot update`, `dot upgrade`, and anything with `sudo`.
-- `dot clone` and `dot fork`: they write to `~/code` (and `fork` creates a
-  repo on GitHub).
+- `dot clone` writes to `~/code`.
+- `gh repo fork` can create a repository on GitHub.
 - `dot conf restore`: it replaces `dot.toml`.
 
 The human's step, never yours:
@@ -54,7 +54,7 @@ The human's step, never yours:
 | Task | Do this | Not this |
 |------|---------|----------|
 | Get a GitHub repo onto this Mac | `dot clone <repo>`: it prints the path, `~/code/<owner>/<repo>`; then `cd` there | `git clone` into an arbitrary folder |
-| Contribute to someone else's repo | `dot fork <repo>`: forks (or reuses your fork), clones, adds `upstream` | forking in the browser and cloning by hand |
+| Fork a GitHub repo | In `~/code/<your-login>` run `gh repo fork OWNER/REPO --clone`, enter the clone and check `git remote -v` | assuming the remotes are correct |
 | Give a project an API key or token | the human runs `dot secret add <project>-<use>`; then `dot secret attach <name> <VARIABLE>` in the project adds it to `.env.schema` | a value in `.env`, a file, an argument or the output |
 | See which secrets exist | `dot secret list` (references only, never values) | `op item get` |
 | Check that a login works (1Password, GitHub, SSH, Vercel, AWS) | `dot auth status` | `gh auth login`, `vercel login` |
@@ -77,7 +77,7 @@ after a fresh login and again after a restart.
 
 ## Output and exit codes
 
-- stdout carries only the result (a path for `clone` and `fork`, a reference
+- stdout carries only the result (a path for `clone`, a reference
   for `secret add`); messages go to stderr. Capture stdout:
   `dir=$("$DOT_ROOT/bin/dot" clone owner/repo) && cd "$dir"`.
 - Exit codes: 0 success, 1 failure or differences (`check` exits 1 when the
@@ -119,7 +119,7 @@ after a fresh login and again after a restart.
   ```
 
 - The first command that goes through `op` (`gh`, `vercel`, `op run`,
-  `dot auth status`, `dot fork`, `dot secret`, `dot conf`) may ask the human
+  `dot auth status`, `dot secret`, `dot conf`) may ask the human
   to authorize the app you run in. That approval covers the app for a while,
   not one command, so it is no proof the human saw each call. Keep `gh` calls
   together in one shell call and don't fan them out across parallel agents.

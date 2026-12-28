@@ -15,7 +15,6 @@ src/commands/dot-explain SC1007 2
 src/commands/dot-explain SC1090 1
 src/commands/dot-explain SC2012 1
 src/commands/dot-explain SC2035 1
-src/commands/dot-fork SC2086 1
 src/commands/dot-secret-attach SC1087 1
 src/commands/dot-update SC2046 1
 src/commands/dot-upgrade SC2015 1

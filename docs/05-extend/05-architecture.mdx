@@ -65,7 +65,7 @@ The design grants no new access and retires no credentials.
 
 ## Command ownership
 
-All current [commands](../07-reference/01-commands.mdx) remain available.
+See the [command reference](../07-reference/01-commands.mdx) for usage.
 The last column describes the intended scope. Evaluation means the decision
 is still open.
 
@@ -77,7 +77,7 @@ is still open.
 | `completion`, `cd` | Print zsh completion and take you to the dotfiles repo in zsh | **Keep** small conveniences for using dot itself. |
 | `auth` | `dot auth status` tests logins and can prompt for approval | **Simplify** diagnostics by separating passive checks from explicit interactive verification. |
 | `upgrade` | Upgrade Homebrew packages and global mise tools | **Evaluate** because Homebrew upgrades can reach packages outside the declarations. |
-| `clone`, `fork` | Clone into the local repo layout and set up a fork with an upstream remote | **Evaluate** the workflow against native Git and GitHub CLI. |
+| `clone` | Clone into the local repo layout | **Evaluate** the workflow against native Git and GitHub CLI. |
 | `secret` | Add, update and list project secrets in 1Password and attach references | **Evaluate separately** after identifying consumers, security requirements and migration costs. |
 | `gh` and `vercel` wrappers | Route calls through 1Password. The GitHub shim can infer the target owner from arguments to select a token. | **Retire after migration** so native tools own daily authentication once both access paths are verified. |
 

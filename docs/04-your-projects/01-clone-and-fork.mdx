@@ -1,12 +1,11 @@
 ---
 title: Clone and fork
-description: Every repository at ~/code/owner/repo, one command away, with your fork and its upstream set up.
+description: Use dot to clone into ~/code/owner/repo and GitHub CLI to fork a project.
 ---
 
 ```sh
 dot clone vercel/next.js                   # ~/code/vercel/next.js
 dot clone https://github.com/shadcn-ui/ui  # URLs work too
-dot fork vercel/next.js                    # your fork, in ~/code/<you>/next.js
 dot cd                                     # your dotfiles repo
 ```
 
@@ -28,18 +27,24 @@ folder.
 
 ## fork
 
-- Forks the repo to your account, or reuses your fork, even one GitHub
-  renamed, then clones it and adds the original as `upstream`.
-- Forking your own repo just clones it.
-- Your username comes from `user` under `[github]` in `dot.toml`, and forking
-  goes through `gh` ([GitHub](./03-accounts/github.mdx)).
-- If it can't list your forks on GitHub, it stops rather than risk a
-  duplicate.
+Use [GitHub CLI](./03-accounts/github.mdx) from the folder where you want
+the clone. Replace `YOUR-LOGIN` with your GitHub username.
+
+```sh
+mkdir -p ~/code/YOUR-LOGIN
+cd ~/code/YOUR-LOGIN
+gh repo fork vercel/next.js --clone
+cd next.js
+git remote -v
+```
+
+Check that `origin` points to your fork and `upstream` to `vercel/next.js`.
+If your fork already exists under a different name, use
+`gh repo clone YOUR-LOGIN/FORK-NAME` and enter that folder instead.
 
 ## In scripts
 
-The only thing a command prints on stdout is the path, so scripts and agents
-can use it:
+`dot clone` prints only the path on stdout. Scripts can capture it.
 
 ```sh
 dir=$(~/code/<you>/dotfiles/bin/dot clone vercel/next.js)

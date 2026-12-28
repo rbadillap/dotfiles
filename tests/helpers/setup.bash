@@ -10,13 +10,13 @@ setup() {
   # Stage only known inputs. Never copy the checkout or dereference a link.
   cd "$tests/.." || return 1
   for file in bin src src/{commands,lib,settings} tests tests/{fixtures,mocks} \
-              bin/dot src/commands/dot-{check,apply} src/lib/{conf,defaults,file,hammerspoon,keys,link,live,output,run}.sh \
+              bin/dot src/commands/dot-{check,apply,help,__complete} src/lib/{conf,defaults,file,hammerspoon,keys,link,live,output,run}.sh \
               src/lib/op.sh src/settings/{dock,hammerspoon,mise,op,windows}.sh tests/fixtures/* tests/mocks/system \
               config config/shell config/shell/op.zsh config/shell/isolated config/shell/isolated/op.zsh \
               config/windows.conf config/home config/home/.hammerspoon config/home/.hammerspoon/*.lua; do
     if [[ -L "$file" ]]; then echo "Refusing symlink: $file"; return 1; fi
   done
-  cp src/commands/dot-{check,apply} "$REPO/src/commands"
+  cp src/commands/dot-{check,apply,help,__complete} "$REPO/src/commands"
   cp src/lib/{conf,defaults,file,hammerspoon,keys,link,live,output,run}.sh "$REPO/src/lib"
   cp src/settings/{dock,hammerspoon,mise,windows}.sh "$FIXTURES/example.sh" "$REPO/src/settings"
   # Keep Keychain and secret helpers behind guards even in the staged copy.
@@ -41,7 +41,7 @@ setup() {
   fi
 
   # Only these host utilities are reachable from dot. Guards precede any decoy.
-  for tool in awk cat dirname grep head ln mkdir mktemp readlink rm sed tail tr; do
+  for tool in awk cat dirname grep head ln ls mkdir mktemp readlink rm sed tail tr; do
     ln -s "$(command -v "$tool")" "$HOME/bin/$tool"
   done
   cp tests/mocks/system "$HOME/system"
