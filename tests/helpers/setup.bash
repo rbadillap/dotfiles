@@ -11,13 +11,16 @@ setup() {
   cd "$tests/.." || return 1
   for file in bin src src/{commands,lib,settings} tests tests/{fixtures,mocks} \
               bin/dot src/commands/dot-{check,apply} src/lib/{conf,defaults,file,hammerspoon,keys,link,live,output,run}.sh \
-              src/settings/{dock,hammerspoon,mise,windows}.sh tests/fixtures/* tests/mocks/system \
+              src/lib/op.sh src/settings/{dock,hammerspoon,mise,op,windows}.sh tests/fixtures/* tests/mocks/system \
               config config/windows.conf config/home config/home/.hammerspoon config/home/.hammerspoon/*.lua; do
     if [[ -L "$file" ]]; then echo "Refusing symlink: $file"; return 1; fi
   done
   cp src/commands/dot-{check,apply} "$REPO/src/commands"
   cp src/lib/{conf,defaults,file,hammerspoon,keys,link,live,output,run}.sh "$REPO/src/lib"
   cp src/settings/{dock,hammerspoon,mise,windows}.sh "$FIXTURES/example.sh" "$REPO/src/settings"
+  # Keep Keychain and secret helpers behind guards even in the staged copy.
+  sed 's|/usr/bin/security |security |g' src/settings/op.sh > "$REPO/src/settings/op.sh"
+  sed 's|/usr/bin/jq |jq |g' src/lib/op.sh > "$REPO/src/lib/op.sh"
   cp "$FIXTURES/settings.toml" "$REPO/dot.toml"
   cp "$FIXTURES/dock.conf" "$REPO/config"
   cp config/windows.conf "$REPO/config"
@@ -40,7 +43,7 @@ setup() {
   cp tests/mocks/system "$HOME/system"
   [[ -x "$HOME/system" ]] || { echo "tests/mocks/system must be executable"; return 1; }
   for tool in defaults chmod killall pgrep sleep mise sudo security op brew open curl \
-              ssh ssh-add id git gh wget scutil launchctl osascript; do
+              ssh ssh-add id git gh vercel jq wget scutil launchctl osascript; do
     ln -s ../system "$HOME/guards/$tool"
   done
   echo 1 > "$HOME/autohide"
