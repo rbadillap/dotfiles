@@ -107,7 +107,7 @@ by its path, since the shell function only exists in interactive zsh.
 | `tests/`                 | isolated Bats suite, fixtures and mocks. See [tests/README.md](tests/README.md) |
 | `skills/`                | Agent Skills for agents outside this repo (skills.sh layout) |
 | `plugin.json`            | the repo as an Agent Plugin (spec 1.0.0): the `dot` skill; bump `version` when the skill changes |
-| `.github/workflows/`     | CI: `agent-plugins.yml` validates `plugin.json` |
+| `.github/workflows/`     | `tests.yml` checks shell code and docs on PRs. `agent-plugins.yml` validates `plugin.json` |
 
 `src/` is the engine. `config/` is what the owner wants on the Mac and holds
 nothing personal; `dot.toml` holds who they are (names, identities,
@@ -319,7 +319,7 @@ back (Zed: plain JSON, no comments).
   `config/home/`.
 - `bin/dot check [<file>]` exits 0 when the Mac matches, 1 on differences or
   errors, and 2 on bad usage or a missing or invalid `dot.toml`.
-- Run `./tests/run` from the repo root. Follow
+- Run `./tests/lint` and `./tests/run` from the repo root. Follow
   [tests/README.md](tests/README.md) for setup and manual checks. Reproduce bugs
   in the isolated suite before fixing them, then rerun the full suite. Exercise
   units under `/bin/sh` and CLI behavior through the staged dispatcher. Review

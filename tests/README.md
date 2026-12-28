@@ -1,12 +1,13 @@
 # Test dot
 
 Use a Mac with mise and the system shells and utilities. From a fresh checkout,
-install the test runner once, then run the offline suite from the root.
+install the development tools once, then run the offline suite from the root.
 
 ```sh
-mise install bats@1.14.0
+mise install bats@1.14.0 shellcheck@0.11.0
 ./tests/run
 ./tests/run 'Dock|block'
+./tests/lint
 ```
 
 No global activation, personal `dot.toml`, live checkout or login is needed.
@@ -65,6 +66,31 @@ The old code attempts a write. For removal, fail only the delay read and
 try `dot_result 1 "autohide-delay" "" apply dock visibility autohide` with
 autohide already on. The old code reports success. Add permanent cases with
 the fix. Inconclusive reads must skip dependent changes.
+
+## Reproduce CI
+
+[PR checks](../.github/workflows/tests.yml) run the same lint and test
+commands on macOS. The docs job uses Node 24 and pnpm 12.9.1.
+
+```sh
+mise install node@24 pnpm@12.9.1
+mise exec node@24 pnpm@12.9.1 -- pnpm --dir site install --frozen-lockfile
+mise exec node@24 pnpm@12.9.1 -- pnpm --dir site exec blume validate
+```
+
+[Lint](lint) parses sh, zsh and Bash separately. ShellCheck checks sh, Bash
+and Bats. The [baseline](shellcheck-baseline) counts existing sh findings by
+file and rule. A count change prints the diff and diagnostics. Remove entries
+as findings are fixed. Review changed lines even when counts match.
+
+- SC1007, SC2034, SC1090 and SC2163 cover grouped empty assignments, state
+  shared across sourced files, dynamic sourcing and exporting a variable by name.
+- SC2015, SC2016, SC2024 and SC2088 cover conditional chains, literal examples,
+  terminal input to sudo and tildes in messages or configuration.
+- SC1087 is a regex character class after a variable in `dot-secret-attach`.
+  SC2012, SC2035, SC2046, SC2086 and SC2295 flag filename handling, splitting
+  and patterns. Keep those existing sites visible for separate review,
+  especially the path list in `dot-update`.
 
 ## Opt-in checks on a real Mac
 
