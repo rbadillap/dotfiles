@@ -39,7 +39,8 @@ file_managed_block() {
   if [ -f "$1" ] && FB_CONTENT=$3 awk 'BEGIN { RS = "\001"; c = ENVIRON["FB_CONTENT"] } index($0, c) { f = 1 } END { exit !f }' "$1"; then
     return 0
   fi
-  if [ -f "$1" ] && grep -q "^$begin" "$1"; then
+  # Validation above pairs each start with an exact, literal end marker.
+  if [ -f "$1" ] && grep -qxF "$end" "$1"; then
     have="block outdated" want="block updated"
   else
     have="block missing" want="block added"

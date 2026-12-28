@@ -3,12 +3,16 @@
 # (manual).
 
 # hammerspoon config <linked>   ~/.hammerspoon/init.lua and each automation
-# it loads (windows.lua) are links to this repo's config/home/.hammerspoon/
+# it loads (windows.lua) are links to this repo's config/home/.hammerspoon/.
+# Apply restarts Hammerspoon after link or shortcut changes and opens it
+# if stopped. The config enables Launch on Login when loaded.
 hammerspoon_config() {
   [ "$1" = linked ] || { fail "hammerspoon config: only 'linked' is supported, got '$1'"; return; }
   for f in init.lua windows.lua; do
     link "config/home/.hammerspoon/$f" "$HOME/.hammerspoon/$f"
   done
+  # shellcheck disable=SC2034 # Read by hs_start after all shortcuts are written.
+  HS_LINKED=1
   restart Hammerspoon
 }
 

@@ -26,9 +26,11 @@ dot apply windows
 
 This links Hammerspoon's config into `~/.hammerspoon/`, writes the
 shortcuts to `~/.hammerspoon/tiles`, turns off macOS's own edge tiling
-(`windows native-tiling false`) so the two don't compete, and restarts
-Hammerspoon to load them. Ranges are percentages of the screen, so they work
-on any display.
+(`windows native-tiling false`) and opens Hammerspoon if it is closed.
+
+When apply changes a link or shortcut, it restarts Hammerspoon once after
+all the files are ready. If everything already matches, apply leaves a
+running app alone and opens a closed app once.
 
 `⌘⌥←` and `⌘⌥→` switch tabs in Chrome, Dia and Zed; Hammerspoon takes them
 first.
@@ -39,6 +41,29 @@ Hammerspoon needs **Accessibility** permission to move windows. Grant it
 when it asks, or in *System Settings → Privacy & Security → Accessibility*;
 macOS doesn't let scripts grant it. If you grant it after Hammerspoon
 started, choose *Reload Config* from its menu bar icon.
+
+## Start at login
+
+When Hammerspoon loads `init.lua`, it checks [Launch on Login](https://www.hammerspoon.org/docs/hs.html#autoLaunch)
+and enables it if needed. On the first update, the new `init.lua` can arrive
+behind an existing link. If Hammerspoon was already open and apply didn't
+restart it, choose **Reload Config** once from its menu.
+
+Quitting the app leaves it closed until you open it, apply the window setup
+or log in again.
+
+`dot check windows` checks the files and tiling settings. It leaves the app
+alone. Verify one Hammerspoon entry in *System Settings → General → Login
+Items & Extensions → Open at Login*. If it is missing, check the Hammerspoon
+console for errors and confirm the app is installed in Applications.
+
+Turn off reopening windows for the test. Sign out and back in, then try
+all six shortcuts on a movable window before opening Hammerspoon or a
+terminal. Restart and repeat the test separately.
+
+To opt out, remove the `hs.autoLaunch` block from your fork's `init.lua`
+and load that version before disabling **Launch on Login** in Hammerspoon.
+Otherwise the next reload enables it again.
 
 ## Change a shortcut or a size
 
@@ -58,6 +83,5 @@ block there by hand.
 ## What runs in Hammerspoon
 
 Hammerspoon can control any app and runs whatever Lua its config holds, so
-it only does what can't be declared another way. Its config lives in
-`config/home/.hammerspoon/`: `init.lua` loads one file per automation
-(`windows.lua` for tiling). Review a change there like code.
+review changes in `config/home/.hammerspoon/` like code. The entry point
+`init.lua` sets the login preference and loads `windows.lua` for tiling.

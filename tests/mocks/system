@@ -9,6 +9,31 @@ deny() {
 }
 case $0 in "$HOME/guards/"*) deny "$@" ;; esac
 case "$tool $*" in
+  'id -u') echo 501 ;;
+  'pgrep -x -u 501 Hammerspoon')
+    case $(cat "$HOME/process") in
+      running) echo 42 ;;
+      stopped) exit 1 ;;
+      inaccessible) echo "process list unavailable" >&2; exit 1 ;;
+      *) exit 2 ;;
+    esac ;;
+  'killall Hammerspoon')
+    echo 'killall Hammerspoon' >> "$HOME/effects"
+    [ "$(cat "$HOME/process")" = running ] || exit 1
+    echo stopped > "$HOME/process" ;;
+  'pgrep -xq Hammerspoon') [ "$(cat "$HOME/process")" = running ] ;;
+  'open -g -a Hammerspoon'|'open -a Hammerspoon')
+    echo 'open Hammerspoon' >> "$HOME/effects"
+    [ ! -f "$HOME/refuse" ] || exit 1
+    echo running > "$HOME/process" ;;
+  "chmod 644 $HOME/.hammerspoon/tiles")
+    echo 'write tiles' >> "$HOME/effects"
+    /bin/chmod "$@" ;;
+  "git -C $HOME/.local/share/dotfiles/live rev-parse --path-format=absolute --git-common-dir"|\
+  "git -C $DOT_ROOT rev-parse --path-format=absolute --git-common-dir") echo "$HOME/common" ;;
+  'defaults read com.apple.WindowManager EnableTilingByEdgeDrag'|\
+  'defaults read com.apple.WindowManager EnableTopTilingByEdgeDrag'|\
+  'defaults read com.apple.WindowManager EnableTilingOptionAccelerator') echo 0 ;;
   'defaults read com.apple.dock autohide') cat "$HOME/autohide" ;;
   'defaults read com.apple.dock autohide-delay') echo 1000 ;;
   'defaults write com.apple.dock autohide -bool true')

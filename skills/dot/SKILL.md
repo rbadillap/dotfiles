@@ -65,6 +65,16 @@ The human's step, never yours:
 A preference with no setting yet means adding one to the repo: follow its
 `AGENTS.md`.
 
+## Window shortcuts
+
+`dot check windows` leaves Hammerspoon alone. An approved `dot apply windows`
+restarts it once after link or shortcut changes. With matching files, apply
+only opens a stopped app. The linked `init.lua` enables Launch on Login.
+On the first update, choose **Reload Config** once if the app stayed open
+without restarting.
+Verify Open at Login, Accessibility and all six shortcuts with the human
+after a fresh login and again after a restart.
+
 ## Output and exit codes
 
 - stdout carries only the result (a path for `clone` and `fork`, a reference

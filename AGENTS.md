@@ -88,6 +88,9 @@ changing access, migrating credentials or removing an integration.
   latest commit. Group follow-up fixes before pushing because each push
   after that can trigger another paid Vercel review.
 - Everything in this repo is written in English.
+- Prefer the tool's native configuration and the smallest change that
+  solves the problem. Demonstrate a failing case before introducing
+  additional machinery.
 - Keep it minimal: add files and folders only when needed. Update README.md
   and this file in the same change as the structure they describe.
 - README.md stays short: what this is and where to go. Details belong in
@@ -99,11 +102,11 @@ changing access, migrating credentials or removing an integration.
   starts at `##`; code blocks are fenced with a language. Link pages by
   relative path (`../03-your-mac/05-editor.mdx`); `pnpm --dir site exec
   blume validate` must find no broken links.
-- Hammerspoon can control any app and runs arbitrary Lua, so use it only
-  for what can't be declared another way (today: window tiling). Its config
-  is `config/home/.hammerspoon/`: `init.lua` only loads one file per
-  automation (`windows.lua`), each linked by `hammerspoon config` and
-  reviewed like code. Values it needs come from `config/` through a setting
+- Hammerspoon can control any app and runs arbitrary Lua. Review the
+  linked files in `config/home/.hammerspoon/` like code. `init.lua` enables
+  Launch on Login through `hs.autoLaunch` and loads `windows.lua` for tiling.
+  Keep check passive. Only apply may open a stopped app. Keep IPC and
+  AppleScript access off. Pass shortcut values through a setting
   that writes a data file (like `~/.hammerspoon/tiles`), never Lua.
 - Document current behavior in usage guides. Keep target behavior and open
   decisions clearly labeled in Architecture. Put the history of a decision
@@ -286,6 +289,8 @@ tables.
     ~/.config/varlock/config.json)
   - `claude_hook_entry` in claude.sh (adds a hook to ~/.claude/settings.json
     when missing; never rewrites or removes the rest, which Claude Code edits)
+  - `hs_start` in hammerspoon.sh (open a stopped Hammerspoon when files
+    match. Link and shortcut changes already queue one `restart Hammerspoon`)
   - `link` in link.sh (symlinks a `config/home/` file into `~`, pointing
     into the live copy; backs up an existing file instead of overwriting it)
   - `live_copy` in live.sh (the live copy exists and sits at origin's main;
