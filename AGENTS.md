@@ -72,8 +72,8 @@ changing access, migrating credentials or removing an integration.
   in docs/06-agents/index.mdx: check it for updates when you touch agent
   configuration, and remove the hook once it's fixed.
 - Each shell you start is a new 1Password session, and every command that
-  goes through `op` (shell plugins like `gh` and `vercel`, `dot auth status`,
-  `dot secret`, `dot conf`) asks for Touch ID again in a new one.
+  goes through `op` (shell plugins like `gh` and `vercel`, `dot secret`,
+  `dot conf`) can ask for Touch ID again in a new one.
   Batch those commands into one shell call instead of one call each.
 - Commits are signed through 1Password (Touch ID). Never bypass signing
   (`--no-gpg-sign`, `-c commit.gpgsign=false`); if signing fails, stop and ask.
@@ -379,7 +379,9 @@ any exceptions in the PR.
   in the isolated suite before fixing them, then rerun the full suite. Exercise
   units under `/bin/sh` and CLI behavior through the staged dispatcher. Review
   absolute paths and mock system calls before testing a new path.
-- `bin/dot doctor` must pass; `bin/dot auth status` (Touch ID) checks logins.
+- `bin/dot doctor` must pass. Keep it and `dot check` passive. Only run
+  [login checks](docs/04-your-projects/03-accounts/index.mdx#check-a-login)
+  when needed. They can prompt for approval.
 - `bin/dot --help` and `bin/dot <cmd> --help` must render; `bin/dot __complete …`
   must list what completion should offer; `bin/dot explain <topic>` must show
   a new setting's documentation.

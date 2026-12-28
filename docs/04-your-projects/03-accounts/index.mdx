@@ -25,9 +25,23 @@ window asks again. 1Password has no setting to make it last longer
 A coding agent usually starts a new shell for each command, so each of its
 commands that goes through a plugin can ask once more.
 
-## Friction
+## Check a login
 
-`dot auth status` checks the logins this setup uses.
+Run only the check you need in your terminal. These commands can prompt for
+approval. Keep the output private. `dot check` and `dot doctor` do not run
+these login checks.
+
+| Service | Command | What to check |
+| --- | --- | --- |
+| 1Password | `op account get` | The expected account is accessible. |
+| [GitHub CLI](./github.mdx) | `gh auth status` | The expected account is active on github.com. |
+| GitHub SSH | `ssh -T git@github.com` | GitHub greets your username and confirms authentication. It exits with status 1 because it offers no shell. |
+| [Vercel](./vercel.mdx) | `vercel whoami` | The CLI prints your Vercel username. |
+| [AWS](./aws.mdx) | `aws sts get-caller-identity --profile work` | Check the account and role. Replace `work` with each profile you use. |
+
+A valid login can still lack access to a particular repo, project or team.
+
+## Friction
 
 Each platform guide measures both ways with the same criteria:
 

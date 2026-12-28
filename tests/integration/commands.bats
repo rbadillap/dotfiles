@@ -22,3 +22,17 @@ stage_headers() {
   dot_result 2 "unknown command 'fork'" "" fork example/demo
   [ ! -s "$HOME/calls" ]
 }
+
+@test "auth and auth status are absent from help, completion and dispatch" {
+  stage_headers auth auth-status
+  dot_result 0 "check:" "" --help
+  [[ "$output" != *"auth:"* ]] || return 1
+  dot_result 0 "check:" "" __complete
+  [[ "$output" != *"auth:"* ]] || return 1
+  dot_result 0 "" "" __complete auth
+  [ -z "$output" ]
+  dot_result 2 "unknown command 'auth status'" "" help auth status
+  dot_result 2 "unknown command 'auth'" "" auth
+  dot_result 2 "unknown command 'auth'" "" auth status
+  [ ! -s "$HOME/calls" ]
+}

@@ -79,7 +79,10 @@ IFS='|'
 for login in $logins; do
   case $args in "$login "*)
     echo "dot shim: $name's login lives in 1Password (op plugin init $name); '$name $login' doesn't apply." >&2
-    echo "dot shim: check it with 'dot auth status'." >&2
+    case $name in
+      gh) echo "dot shim: check it with 'gh auth status'." >&2 ;;
+      vercel) echo "dot shim: check it with 'vercel whoami'." >&2 ;;
+    esac
     exit 1 ;;
   esac
 done

@@ -8,7 +8,6 @@ dot update        # pull the repo, move the live copy to it, show what would cha
 dot apply         # apply it, when you're ready
 dot upgrade       # newer versions of your packages and tools
 dot doctor        # dot's own requirements
-dot auth status   # every login dot uses
 ```
 
 - **`dot update`** fetches your repo from GitHub, moves the
@@ -20,9 +19,9 @@ dot auth status   # every login dot uses
   Homebrew, 1Password with its CLI and SSH agent, `gh`, Varlock, `dot.toml`
   (errors, and values missing from it), and the shell setup. Each problem
   comes with its fix. No Touch ID.
-- **`dot auth status`** checks each login: the 1Password CLI, `gh`, SSH to
-  GitHub, `vercel`, and each AWS organization in `dot.toml`. It asks for
-  Touch ID ([Accounts](../04-your-projects/03-accounts/index.mdx)).
+
+If a service fails, [check its login](../04-your-projects/03-accounts/index.mdx#check-a-login)
+separately. This can prompt for Touch ID.
 
 ## Newer versions
 
