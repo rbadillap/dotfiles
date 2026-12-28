@@ -27,7 +27,7 @@ changing access, migrating credentials or removing an integration.
 - Run `dot check` freely: it never changes anything. It never needs Touch ID
   or a password either; keep it that way when adding settings.
 - Ask before `dot apply`, before anything that uses sudo, and before any other
-  command that changes the machine (including `dot clone`, `dot fork`, `dot update` and `dot upgrade`).
+  command that changes the machine (including `dot clone`, `dot update` and `dot upgrade`).
 - Never commit `dot.toml`, secrets, or machine-specific values.
 - Never rewrite shared files such as `~/.zshrc`: only the marked
   `# >>> dotfiles` block belongs to the repo. Tools may append to the rest.
@@ -72,8 +72,8 @@ changing access, migrating credentials or removing an integration.
   in docs/06-agents/index.mdx: check it for updates when you touch agent
   configuration, and remove the hook once it's fixed.
 - Each shell you start is a new 1Password session, and every command that
-  goes through `op` (shell plugins like `gh` and `vercel`, `dot auth status`,
-  `dot fork`, `dot secret`, `dot conf`) asks for Touch ID again in a new one.
+  goes through `op` (shell plugins like `gh` and `vercel`, `dot secret`,
+  `dot conf`) can ask for Touch ID again in a new one.
   Batch those commands into one shell call instead of one call each.
 - Commits are signed through 1Password (Touch ID). Never bypass signing
   (`--no-gpg-sign`, `-c commit.gpgsign=false`); if signing fails, stop and ask.
@@ -198,7 +198,7 @@ come from it:
   carries only the result (for example a path), so scripts and agents can use
   it. Exit codes: 0 success, 1 failure or differences, 2 bad usage.
 - Validate input, never overwrite, and leave nothing half-done on failure.
-- Commands whose result is a folder (`clone`, `fork`, `cd`) print only that
+- Commands whose result is a folder (`clone`, `cd`) print only that
   path; the zsh `dot` function from `dot init zsh` cds into it. Add a new one
   to the `case` in `src/commands/dot-init`.
 - `dot defaults diff` reads only the domains the human names, and its
@@ -379,14 +379,16 @@ any exceptions in the PR.
   in the isolated suite before fixing them, then rerun the full suite. Exercise
   units under `/bin/sh` and CLI behavior through the staged dispatcher. Review
   absolute paths and mock system calls before testing a new path.
-- `bin/dot doctor` must pass; `bin/dot auth status` (Touch ID) checks logins.
+- `bin/dot doctor` must pass. Keep it and `dot check` passive. Only run
+  [login checks](docs/04-your-projects/03-accounts/index.mdx#check-a-login)
+  when needed. They can prompt for approval.
 - `bin/dot --help` and `bin/dot <cmd> --help` must render; `bin/dot __complete …`
   must list what completion should offer; `bin/dot explain <topic>` must show
   a new setting's documentation.
 - To test an apply path without touching real settings, source the libs in a
   subshell with `DOT_MODE=apply` against a throwaway defaults domain, then
   `defaults delete` it.
-- Test `dot clone` and `dot fork` against a throwaway `CODE_DIR=$(mktemp -d)`,
+- Test `dot clone` against a throwaway `CODE_DIR=$(mktemp -d)`,
   never ~/code.
 - Test the live copy and `dot update` with a throwaway `HOME`, a bare repo as
   origin and a clone of it as the working copy: no network, no 1Password.
