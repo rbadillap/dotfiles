@@ -18,16 +18,21 @@ git_email() {
 # key (by item title). Signing asks for Touch ID. Also lets git verify
 # signatures locally (git log --show-signature).
 git_signing_key() {
-  key=$(ssh_pubkey "$*")
-  [ -n "$key" ] || { fail "git signing-key: 1Password's SSH agent has no key titled '$*'"; return; }
-  email=$(git config --global user.email) || { fail "git signing-key: set 'git email' first"; return; }
-  gitconfig gpg.format ssh
-  gitconfig gpg.ssh.program /Applications/1Password.app/Contents/MacOS/op-ssh-sign
-  gitconfig user.signingkey "$key"
-  gitconfig commit.gpgsign true
-  gitconfig tag.gpgsign true
-  gitconfig gpg.ssh.allowedSignersFile "$HOME/.config/git/allowed_signers"
-  file_block "$HOME/.config/git/allowed_signers" 644 "$email $key"
+  key=$(ssh_pubkey "$*") || { git_unverified "SSH agent keys"; return; }
+  [ -n "$key" ] || { fail "git signing-key: check the SSH key title and agent access"; return; }
+  git_read --global user.email || return 0
+  # shellcheck disable=SC2154 # git_read sets git_value.
+  email=$git_value
+  [ -n "$email" ] || { fail "git signing-key: set 'git email' first"; return; }
+  git_signers_readable || return 0
+  # shellcheck disable=SC2154 # git_signers_readable sets signers.
+  git_configure --global gpg.format ssh \
+    --global gpg.ssh.program /Applications/1Password.app/Contents/MacOS/op-ssh-sign \
+    --global user.signingkey "$key" \
+    --global commit.gpgsign true \
+    --global tag.gpgsign true \
+    --global gpg.ssh.allowedSignersFile "$signers" || return 0
+  file_block "$signers" 644 "$email $key"
 }
 
 # git identity <dir> <name> <email>   commits in repos under <dir> use this
@@ -42,18 +47,27 @@ git_identity() {
   file=$HOME/.config/git/identities/$(printf %s "${dir#"$HOME"/}" | tr -c 'A-Za-z0-9\n' - | sed 's/-*$//')
   # Different folders can map to the same file name (company-a, company_a):
   # refuse rather than let one identity overwrite the other's file.
-  other=$(git config --global --name-only --get-regexp '^includeif\.gitdir:.*\.path$' 2>/dev/null |
-    while IFS= read -r key; do
-      [ "$key" = "includeif.gitdir:$dir.path" ] && continue
-      [ "$(git config --global --get "$key")" = "$file" ] && printf '%s' "$key"
-    done) || true
-  other=${other#includeif.gitdir:}
-  [ -z "$other" ] || { fail "git identity: $1 would share $(printf %s "$file" | sed "s#^$HOME#~#") with ${other%.path}; rename one of the folders"; return; }
-  gitconfig -f "$file" user.name "$2"
-  gitconfig -f "$file" user.email "$3"
-  gitconfig "includeIf.gitdir:$dir.path" "$file"
-  key=$(git config --global --get user.signingkey 2>/dev/null) || return 0
-  file_block "$HOME/.config/git/allowed_signers" 644 "$3 $key"
+  includes=$(git_config_keys --global) || { git_unverified "conditional includes"; return; }
+  while IFS= read -r include; do
+    case $include in
+      "includeif.gitdir:$dir.path") continue ;;
+      includeif.gitdir:*.path|includeif.gitdir/i:*.path) ;;
+      *) continue ;;
+    esac
+    git_read --global "$include" || return 0
+    # shellcheck disable=SC2154 # git_read sets git_present.
+    [ "$git_present" = 1 ] || { git_unverified "conditional includes"; return; }
+    [ "$git_value" != "$file" ] || { fail "git identity: two folders would share one identity file. Rename one folder."; return; }
+  done <<EOF
+$includes
+EOF
+  git_read --global user.signingkey || return 0
+  key=$git_value
+  if [ -n "$key" ]; then git_signers_readable || return 0; fi
+  git_configure "--file=$file" user.name "$2" "--file=$file" user.email "$3" \
+    --global "includeIf.gitdir:$dir.path" "$file" || return 0
+  [ -n "$key" ] || return 0
+  file_block "$signers" 644 "$3 $key"
 }
 
 # git identities <table>   one `git identity` per table under <table> in

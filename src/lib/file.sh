@@ -64,3 +64,15 @@ file_managed_block() {
   fi
   changed "$(printf %s "$1" | sed "s#^$HOME#~#")" "$have" "$want"
 }
+
+# A path below an inaccessible directory or a broken link is inconclusive.
+# Walk up to the nearest existing parent before treating it as missing.
+file_absent() (
+  [ -n "$1" ] && [ ! -e "$1" ] && [ ! -L "$1" ] || exit 1
+  parent=$(dirname "$1") || exit 1
+  while [ ! -e "$parent" ]; do
+    [ ! -L "$parent" ] && [ "$parent" != / ] && [ "$parent" != . ] || exit 1
+    parent=$(dirname "$parent") || exit 1
+  done
+  [ -d "$parent" ] && [ -x "$parent" ] && [ -r "$parent" ]
+)

@@ -6,7 +6,7 @@
 github_ssh_key() {
   [ $# -ge 2 ] || { fail "github ssh-key: expected <user> <title>"; return; }
   user=$1; shift
-  key=$(ssh_pubkey "$*")
+  key=$(ssh_pubkey "$*") || { unverified "github ssh-key" "Check access to the SSH agent." "key registration"; return; }
   [ -n "$key" ] || { fail "github ssh-key: 1Password's SSH agent has no key titled '$*'"; return; }
   title="$(scutil --get LocalHostName 2>/dev/null) (1Password)"
   gh_ssh_key "$user" authentication "$key" "$title" || return 0

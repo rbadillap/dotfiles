@@ -10,15 +10,15 @@ setup() {
   # Stage only known inputs. Never copy the checkout or dereference a link.
   cd "$tests/.." || return 1
   for file in bin src src/{commands,lib,settings} tests tests/{fixtures,mocks} \
-              bin/dot src/commands/dot-{check,apply,help,__complete} src/lib/{conf,defaults,scutil,file,hammerspoon,keys,link,live,output,run}.sh \
-              src/lib/{op,gh,ssh}.sh src/settings/{system,dock,gh,github,hammerspoon,mise,op,windows}.sh tests/fixtures/* tests/mocks/system \
+              bin/dot src/commands/dot-{check,apply,help,__complete} src/lib/{conf,defaults,scutil,file,gitconfig,hammerspoon,keys,link,live,output,run}.sh \
+              src/lib/{op,gh,ssh}.sh src/settings/{system,git,dock,gh,github,hammerspoon,mise,op,windows}.sh tests/fixtures/* tests/mocks/system \
               config config/shell config/shell/op.zsh config/shell/isolated config/shell/isolated/op.zsh \
               config/windows.conf config/home config/home/.hammerspoon config/home/.hammerspoon/*.lua; do
     if [[ -L "$file" ]]; then echo "Refusing symlink: $file"; return 1; fi
   done
   cp src/commands/dot-{check,apply,help,__complete} "$REPO/src/commands"
-  cp src/lib/{conf,defaults,scutil,file,hammerspoon,keys,link,live,output,run}.sh "$REPO/src/lib"
-  cp src/settings/{system,dock,gh,github,hammerspoon,mise,op,windows}.sh "$FIXTURES/example.sh" "$REPO/src/settings"
+  cp src/lib/{conf,defaults,scutil,file,gitconfig,hammerspoon,keys,link,live,output,run}.sh "$REPO/src/lib"
+  cp src/settings/{system,git,dock,gh,github,hammerspoon,mise,op,windows}.sh "$FIXTURES/example.sh" "$REPO/src/settings"
   cp src/settings/op.sh "$REPO/src/settings"
   cp src/lib/ssh.sh "$REPO/src/lib"
   # Simulate a terminal in explicit fixture cases. Keep agent detection intact.

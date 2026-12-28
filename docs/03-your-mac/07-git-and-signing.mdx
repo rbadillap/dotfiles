@@ -50,3 +50,15 @@ git -C <repo> var GIT_AUTHOR_IDENT
 
 Signing uses the same key; the extra email joins `allowed_signers`. For
 *Verified* on GitHub, the email must be verified on your account.
+
+## If Git settings cannot be verified
+
+Dot checks the related keys before writing an identity or configuring
+signing. A missing key is safe to add when the file is absent or Git can
+list its keys and confirm the omission. An empty value is still present.
+
+If a check is inconclusive, check that Git can parse the global file
+with `git config --global --list --name-only` in your own terminal.
+Check access to the identity file, its conditional includes and
+`allowed_signers` as applicable. Keep the output private. Run
+`dot check git` again before applying changes.
