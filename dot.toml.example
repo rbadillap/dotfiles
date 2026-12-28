@@ -16,19 +16,6 @@ email = "you@example.com"
 
 [github]
 user = "your-username"
-# A token limited to the repos your agents work on, as a 1Password reference
-# in the Agents vault: agents use it instead of your personal one, through a
-# service account (op agent-token).
-# agent_token = "op://Agents/GitHub Agent Token/token"
-
-# A fine-grained token has a single owner: agents that work on repos of
-# several owners get one per owner (a GitHub user or organization), picked by
-# the repo a gh command targets. agent_token covers any other owner.
-# [github.agent_tokens]
-# example-org = "op://Agents/example-org Agent Token/token"
-# "personal" instead of a reference uses your own token for that owner, with
-# 1Password's approval on each call; it isn't limited to that owner.
-# another-org = "personal"
 
 [varlock]
 # Varlock's anonymous usage analytics: enable or disable.

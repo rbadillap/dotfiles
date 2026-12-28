@@ -7,7 +7,7 @@ Agents can inspect your setup and use today's project commands. When an
 agent proposes extending dot, the repo's `AGENTS.md` gives it the review
 questions and checklist. [Architecture](../05-extend/05-architecture.mdx)
 explains which responsibilities belong in dot. The instructions below
-apply to the current commands and shims.
+apply to the current commands.
 
 ## What an agent may do on its own
 
@@ -37,20 +37,10 @@ into one shell call.
 [Accounts](../04-your-projects/03-accounts/index.mdx) compares what each login
 costs.
 
-Check that `gh` resolves to the GitHub shim before relying on its access
-rules. The shim ignores an unrelated environment token and blocks native
-login commands.
-
-With [agent tokens](../04-your-projects/03-accounts/github.mdx) configured,
-the GitHub shim uses the target repo to select the owner's mapping or the
-configured default.
-
-- **Scoped token.** A 1Password service account with read access only to
-  the Agents vault supplies the token through `op run` without prompting
-  you. If retrieval fails, the command fails. An inaccessible Keychain
-  lookup alone can't tell you whether the credential is missing.
-- **Explicit `personal` mapping.** Calls for that owner use your token
-  through the shell plugin and require your approval.
+[GitHub](../04-your-projects/03-accounts/github.mdx) access for agents
+comes from the caller. Dot never selects a token from the repo owner.
+Confirm the target repo and permissions before writing. Stop on denied
+access. Keep the human's plugin out of unattended workflows.
 
 [Vercel](../04-your-projects/03-accounts/vercel.mdx) uses the official
 plugin in interactive Zsh. Check that plain CLI calls from scripts stay

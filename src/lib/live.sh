@@ -1,4 +1,4 @@
-# The live copy: what ~/.zshrc, the links into ~ and the gh shim
+# The live copy: what ~/.zshrc and the links into ~
 # run. A git worktree of this repo at ~/.local/share/dotfiles/live, checked
 # out (detached) at origin's main branch, so a branch checked out in the
 # working copy runs nowhere. `dot update` creates it and moves it. Sourced by

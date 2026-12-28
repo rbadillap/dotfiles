@@ -1,5 +1,5 @@
 # Source manually in a fresh interactive zsh -f. dot init loads only the
-# top-level *.zsh files, so the regular shell keeps its shims.
+# top-level *.zsh files, so this trial never runs at startup.
 if [[ ! -o interactive || -o rcs ]]; then
   print -u2 'Start a fresh interactive zsh -f first.'
   return 1

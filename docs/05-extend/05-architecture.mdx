@@ -56,9 +56,9 @@ Keep SSH and Git signing through 1Password. Keep interactive approvals
 separate from unattended access. A failed unattended request must never
 fall back to someone's personal credentials.
 
-[Vercel](../04-your-projects/03-accounts/vercel.mdx) uses the official
-interactive plugin. The [GitHub](../04-your-projects/03-accounts/github.mdx)
-shim remains until unattended access and rollback are verified.
+[Vercel](../04-your-projects/03-accounts/vercel.mdx) and
+[GitHub](../04-your-projects/03-accounts/github.mdx) use official
+interactive plugins. Verify unattended access before migrating each caller.
 The design grants no new access and retires no credentials.
 
 ## Command ownership
@@ -76,7 +76,7 @@ is still open.
 | `upgrade` | Upgrade Homebrew packages and global mise tools | **Evaluate** because Homebrew upgrades can reach packages outside the declarations. |
 | `clone` | Clone into the local repo layout | **Evaluate** the workflow against native Git and GitHub CLI. |
 | `secret` | Add, update and list project secrets in 1Password and attach references | **Evaluate separately** after identifying consumers, security requirements and migration costs. |
-| `gh` wrapper | Route calls through 1Password. The GitHub shim can infer the target owner from arguments to select a token. | **Retire after migration** so native tools own daily authentication once unattended access is verified. |
+| GitHub and Vercel | Load the official shell plugins for interactive use | **Keep** installation and passive checks. Each caller owns its access. |
 
 ## From declaration to recovery
 
@@ -126,8 +126,8 @@ create, replace or delete a credential on that evidence.
 ## How to review a proposal
 
 Apply the same five questions to each proposed responsibility. The first
-example describes a setup goal. The second explains why the existing GitHub
-shim needs a migration path.
+example describes a setup goal. The second explains why GitHub credential selection
+belongs outside dot.
 
 | Question | Start Hammerspoon at login | Choose a GitHub token by parsing every command |
 | --- | --- | --- |
@@ -136,7 +136,7 @@ shim needs a migration path.
 | What can we inspect safely? | Read the startup setting and check the running process separately. | A mapping can be inspected, but it can't prove how every future invocation will be interpreted. |
 | What happens on a second apply? | Leave matching startup settings and the running app alone. | Installing the wrapper once still leaves it making access decisions on every call. |
 | Can the tool work independently? | Yes. Hammerspoon handles keystrokes itself. | The wrapped workflow depends on interception for every call. |
-| **Decision** | **Accept** startup as part of restoring the environment. | **Reject** this pattern for new work. Migrate the existing wrapper safely. |
+| **Decision** | **Accept** startup as part of restoring the environment. | **Reject** this pattern for new work. Leave credential selection to the caller. |
 
 | Other proposal | Decision | Why |
 | --- | --- | --- |

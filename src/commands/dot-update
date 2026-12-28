@@ -5,7 +5,7 @@
 #
 # Fetches the repo from GitHub, and fast-forwards the working copy when it's
 # on main. Then it moves the live copy (~/.local/share/dotfiles/live: what
-# ~/.zshrc, the links into ~ and the gh shim run) to origin's
+# ~/.zshrc and the links into ~ run) to origin's
 # main branch, creating it the first time, and runs dot check from there to
 # show what the new version would change. It never applies anything: run dot
 # apply when you're ready.

@@ -85,27 +85,14 @@ after a fresh login and again after a restart.
 
 ## 1Password and Touch ID
 
-- Check that `gh` resolves to the managed GitHub shim. If it does not,
-  stop before relying on its credential selection. Never run `gh auth login`.
-- Vercel uses the official plugin in a human terminal. Never start a native
-  login or invoke the personal plugin to obtain agent access. Check scripts
+- Use native `gh` and `vercel` with access explicitly configured for the
+  agent. Dot does not select a token by owner. Outside the intended repo,
+  pass `-R owner/repo` to GitHub CLI to select the target.
+- On missing or denied access, stop and tell the human. Never start a login,
+  use a personal plugin or change accounts to get past a denial. Check scripts
   and Varlock schemas for explicit plugin calls before running them.
-- A token in the environment that 1Password didn't set (a project's
-  `GITHUB_TOKEN`, a stray `export`) is ignored, and the shim says so on
-  stderr; `gh` then uses the human's token from 1Password. The message is
-  information, not an error. If a `gh` command needs the project's token on
-  purpose, ask the human to authorize it. Never set `DOT_OP_SHIM` yourself.
-- Your `gh` may run with an agent token limited to some repos, one per
-  GitHub owner, chosen by the repo the command targets: `-R`, `GH_REPO`, the
-  repo or URL the command names, or the current folder's remote. Outside the
-  repo you mean, pass `-R owner/repo`. If the shim says it can't tell which
-  remote you mean, pass `-R`. For some owners the human may have chosen their
-  own token: then each `gh` call waits for their 1Password approval, so
-  batch those calls, and if the approval is denied or doesn't come, the
-  command fails; don't retry it in a loop or aim it elsewhere. A 403 or 404 on a repo outside the token's
-  repos is that limit working: tell the human and let them run it from their
-  terminal. Never reach for their token (`op plugin run`,
-  `op read`) to get past it.
+- Leave GitHub key registration and extension installation to the human
+  running `dot apply` from their terminal.
 - A token never goes into your shell: no `GH_TOKEN=$(gh auth token)`, no
   `export` of a token, no `op read` into a variable. Your output and
   transcripts are kept on disk.
