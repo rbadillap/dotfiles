@@ -1,21 +1,14 @@
 # dot
 
-Your Mac, as code. Set it up from plain text, keep it that way, and work on
-your projects.
+**Your Mac, as code.**
 
-```sh
-# config/dock.conf
-dock visibility hidden
+Define how your Mac should be configured, verify its current state, and restore it whenever needed.
 
-# config/trackpad.conf
-trackpad tap-to-click true
-```
+dot takes care of your environment so you can work directly with the tools you choose.
 
-`dot check` shows what differs from the Mac and changes nothing; `dot apply`
-fixes only that. `dot clone` puts every repository at `~/code/<owner>/<repo>`,
-and `dot secret` keeps project secrets in 1Password, never on disk. The
-engine is POSIX shell plus the tools macOS already has, and it's built for
-coding agents too ([AGENTS.md](AGENTS.md)).
+Declare your choices in `config/`. Run `dot check` to see what differs, then
+`dot apply` when you're ready to make changes. See [Architecture](docs/05-extend/05-architecture.mdx)
+for what belongs in dot and [AGENTS.md](AGENTS.md) for how to contribute.
 
 ## Install
 
@@ -25,9 +18,8 @@ On a clean Mac (it shows its plan and asks before changing anything):
 sh -c "$(curl -fsSL https://raw.githubusercontent.com/rbadillap/dotfiles/main/install.sh)"
 ```
 
-To make the choices yours, fork it and run the same command with
-`DOTFILES_REPO=<you>/dotfiles`. Step by step: [Install](docs/02-get-started/01-install.mdx). Everything else:
-[the docs](docs/index.mdx).
+To adapt this personal setup, [install from your fork](docs/02-get-started/01-install.mdx).
+Start with [the docs](docs/index.mdx) to see how it works.
 
 ## Agents
 
