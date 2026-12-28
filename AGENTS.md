@@ -66,6 +66,9 @@ by its path, since the shell function only exists in interactive zsh.
   `--force-with-lease` by `gh stack sync`. That's how stacks work; it never
   applies to `main` or to a branch someone else works on.
 - Everything in this repo is written in English.
+- Prefer the tool's native configuration and the smallest change that
+  solves the problem. Demonstrate a failing case before introducing
+  additional machinery.
 - Keep it minimal: add files and folders only when needed. Update README.md
   and this file in the same change as the structure they describe.
 - README.md stays short: what this is and where to go. Details belong in
