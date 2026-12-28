@@ -19,7 +19,7 @@ const zinc = (mode: "light" | "dark") => {
 
 export default defineConfig({
   title: "dot",
-  description: "Your Mac, as code. Set it up from plain text, keep it that way, and work on your projects.",
+  description: "Your Mac, as code. Define how your Mac should be configured, verify its current state, and restore it whenever needed.",
   // The docs live in the repo's docs/, served under /docs; the landing page
   // is pages/index.astro.
   basePath: "/docs",

@@ -1,50 +1,70 @@
 ---
 title: What is dot
-description: dot sets up a Mac from plain-text config, keeps it that way, and works with you on your projects.
+description: Declare your macOS setup in plain text, check what differs and restore it on this Mac or the next one.
 ---
 
-dot is a macOS setup you own as code. You describe the Mac you want in plain
-text, and one command makes the Mac match it:
+## Describe the Mac you want
+
+dot is a personal macOS setup you can fork. Declare preferences, apps,
+command-line tools, shell and editor settings, language versions and Git
+identities in `config/`. For example, to have the Dock hide automatically,
+put this line in `config/dock.conf`.
 
 ```sh
-dock visibility hidden
-trackpad tap-to-click true
-brew cask ghostty
+dock visibility autohide
 ```
 
-`dot check` compares the Mac with that description and changes nothing.
-`dot apply` fixes only what differs, so running it twice is safe. Every line
-is explained by `dot explain`, and the whole engine is POSIX shell plus the
-tools macOS already has.
+Keep names, email addresses and other [personal values](./02-get-started/02-your-values.mdx)
+in `dot.toml`, which Git ignores. You can change those values and the choices
+in your fork without editing the shared engine in `src/`.
 
-## Two sides
+## Check before changing anything
 
-- **Your Mac.** System preferences, apps, command-line tools, your shell,
-  editor, language versions, git identity and signed commits, all declared in
-  `config/`. A new Mac is one installer away from yours; an old one drifts
-  back into line with `dot apply`.
-- **Your projects.** dot stays after setup. `dot clone` puts every
-  repository at `~/code/<owner>/<repo>`, and `dot secret` keeps a project's
-  secrets in 1Password, attached by reference and never written to disk.
+```sh
+dot explain dock visibility
+dot check dock
+```
 
-## Yours to fork
+The first command explains the options. The second compares the settings in
+`config/dock.conf` with this Mac. Run `dot check` without a file to inspect
+the whole setup. You and your [coding agents](./06-agents/index.mdx) can
+run these checks without changing anything. Neither command asks for a
+password or Touch ID.
 
-The repo holds the engine (`src/`) and one person's choices (`config/`).
-You fork it, change the choices, and keep everything personal in a single
-file, `dot.toml`, that git ignores. Your fork stays yours; pulling
-improvements from upstream is a normal git merge.
+A `✓` means the setting matches. A `~` shows a difference with the current
+and desired values. Investigate any `!` before applying changes. It can
+mean an invalid declaration or a failed check.
 
-## Built for agents too
+## Restore a setting
 
-`dot check` never changes anything and never needs a password, so an agent
-can run it freely. Anything that changes the Mac waits for you. The repo
-carries its own instructions for agents, and these docs ship as `llms.txt`
-and raw Markdown.
+If you want to keep the Mac's current behavior, edit the declaration.
+If the declaration is right, [apply and check](./02-get-started/03-check-and-apply.mdx)
+just that file.
 
-## Where to go next
+```sh
+dot apply dock
+dot check dock
+```
 
-- [Install](./02-get-started/01-install.mdx) it on a Mac.
-- [How dot compares](./01-compare.mdx) with chezmoi, yadm and classic
-  dotfiles repos.
-- [How it works](./05-extend/01-how-it-works.mdx), if you want to see the
-  engine first.
+Follow any instructions to log out or grant permissions, then try the
+behavior itself. For example, move the pointer away from the Dock and
+check that it hides.
+
+## Set up another Mac
+
+Save your choices in your fork and back up `dot.toml` with `dot conf backup`.
+On the next Mac, [run the installer](./02-get-started/01-install.mdx) from
+your fork and restore your backup from 1Password or enter your values again.
+Review the differences before approving `dot apply`. Open a new terminal,
+run `dot doctor` to check prerequisites and `dot check` to verify the setup.
+
+## Work with your tools
+
+Use your tools directly for everyday work. The existing project commands
+still work. You can [clone or fork a repo](./04-your-projects/01-clone-and-fork.mdx)
+with `dot clone` or `dot fork` and use [`dot secret`](./04-your-projects/02-secrets/index.mdx)
+to attach 1Password references to a project.
+
+See [how dot compares](./01-compare.mdx) with other dotfiles tools,
+[how it works](./05-extend/01-how-it-works.mdx) and
+[what belongs in dot](./05-extend/05-architecture.mdx).

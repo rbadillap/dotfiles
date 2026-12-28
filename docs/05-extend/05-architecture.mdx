@@ -1,0 +1,151 @@
+---
+title: Architecture
+description: Decide what dot should configure, verify and recover, and where each tool takes over.
+---
+
+## What belongs in dot
+
+Start with a real need on this Mac. dot installs tools, configures macOS,
+the shell, the editor and startup, and helps you verify and restore that
+setup. Keep choices in `config/` and personal values in the Git-ignored
+`dot.toml` so others can fork the setup and share the [engine](./01-how-it-works.mdx).
+
+The goal is to use each tool directly after setup. If the dot executable
+becomes unavailable, you should still be able to commit, open a pull request
+or move a window. Managed files and links can stay in place. You decide
+which accounts to sign in to, which permissions to grant in macOS and when
+to apply changes.
+
+## How to design a setting
+
+These principles guide new work. Some current integrations still fall
+short, as the command inventory below shows.
+
+1. **Declarative configuration.** Describe the result in `config/`. Keep the
+   steps to achieve it in the implementation.
+2. **Idempotence.** Once the Mac matches, another apply must avoid
+   persistent writes, restarts and unnecessary authorization requests.
+3. **Verifiability.** Name the observation that proves each result and say
+   what it leaves unverified.
+4. **Native tools first.** Use the tool's supported interface. Before adding
+   an abstraction, explain the unmet need and what it will cost to maintain.
+5. **Minimal intervention.** Change only declared resources and owned
+   sections of shared files. Preserve personal edits and unrelated resources.
+6. **Operational independence.** Keep dot out of daily commands. Avoid
+   intercepting calls or parsing another CLI's arguments to decide access.
+7. **Safe inspection for humans and agents.** Keep routine checks read-only
+   and noninteractive. Make changes explicit and predictable. Never expose
+   secret values or the contents of private files.
+
+## Where each tool takes over
+
+| Tool | What dot should set up or verify | What the tool or person owns |
+| --- | --- | --- |
+| GitHub CLI | Installation, configuration and availability | Sign-in, account selection, repos, issues and pull requests |
+| Git | Identity, preferences, SSH and signing configuration | Commits, branches and remotes |
+| 1Password | Installation and local integrations | Credentials, secret values and authorization |
+| Hammerspoon | Installation, shortcuts, startup and observable health | Handling keystrokes and moving windows |
+| mise | Installation and declared global versions | Resolving and activating project versions |
+| Homebrew | Declared package requirements | Dependency resolution and installation |
+| Vercel CLI | Installation and availability | Sign-in, projects and deployments |
+| Coding agents | Local configuration and required integrations | Running tasks and choosing tools within granted permissions |
+
+### Access and migration
+
+Keep SSH and Git signing through 1Password. Keep interactive approvals
+separate from unattended access. A failed unattended request must never
+fall back to someone's personal credentials.
+
+Today the [GitHub](../04-your-projects/03-accounts/github.mdx) and
+[Vercel](../04-your-projects/03-accounts/vercel.mdx) shims are still active.
+An explicit `personal` mapping for a GitHub owner requires human approval.
+Before moving either integration, verify the replacement for both interactive
+and unattended use, including denied access, and verify a way to roll back.
+The design grants no new access and retires no credentials.
+
+## Command ownership
+
+All current [commands](../07-reference/01-commands.mdx) remain available.
+The last column describes the intended scope. Evaluation means the decision
+is still open.
+
+| Command or integration | What it does today | Intended scope and reason |
+| --- | --- | --- |
+| `check`, `apply`, `explain`, `doctor` | Compare settings, repair differences, explain declarations and diagnose prerequisites | **Keep** the tools for inspecting and repairing the setup. |
+| `init`, `update` | Generate zsh setup and advance the live copy to main | **Keep** shell integration and maintenance of the live copy. |
+| `conf`, `defaults` | Back up, restore or edit `dot.toml` and discover macOS preferences | **Keep** personal configuration recovery and setting discovery. |
+| `completion`, `cd` | Print zsh completion and take you to the dotfiles repo in zsh | **Keep** small conveniences for using dot itself. |
+| `auth` | `dot auth status` tests logins and can prompt for approval | **Simplify** diagnostics by separating passive checks from explicit interactive verification. |
+| `upgrade` | Upgrade Homebrew packages and global mise tools | **Evaluate** because Homebrew upgrades can reach packages outside the declarations. |
+| `clone`, `fork` | Clone into the local repo layout and set up a fork with an upstream remote | **Evaluate** the workflow against native Git and GitHub CLI. |
+| `secret` | Add, update and list project secrets in 1Password and attach references | **Evaluate separately** after identifying consumers, security requirements and migration costs. |
+| `gh` and `vercel` wrappers | Route calls through 1Password. The GitHub shim can infer the target owner from arguments to select a token. | **Retire after migration** so native tools own daily authentication once both access paths are verified. |
+
+## From declaration to recovery
+
+On this Mac, start with the declaration. On a replacement, first
+[install from your fork](../02-get-started/01-install.mdx) and restore or
+recreate `dot.toml`. Use the same cycle on either Mac.
+
+1. **Declare** the result, such as the [window shortcuts](../03-your-mac/03-windows.mdx)
+   in `config/windows.conf`.
+2. **Inspect** with `dot check windows`. Identify what was observed, such as
+   the targets of the Lua file links and the shortcut definitions.
+3. **Compare** those observations with the declaration. Resolve failed
+   checks before relying on their results.
+4. **Apply** explicitly with `dot apply windows` after reviewing the changes.
+   Grant Accessibility permission yourself if needed.
+5. **Verify** with `dot check windows`, then log out and back in and try a
+   shortcut. A linked Lua file proves neither that Hammerspoon launched at
+   login nor that it can move a window.
+
+### What the CLI reports today
+
+For [`dot check` and `dot apply`](../02-get-started/03-check-and-apply.mdx),
+exit code `0` means a match or a successful apply. Code `1` means a difference
+during check or an error in either command. Code `2` means bad usage, an
+unknown file or a missing or invalid `dot.toml`. Read the report to tell a
+difference from a failure.
+
+### How checks should handle uncertainty
+
+These are target outcomes for each observation. They don't introduce new
+exit codes, and some checks can't distinguish all four today.
+
+| Observation | Meaning | Expected response |
+| --- | --- | --- |
+| **OK** | The observed state matches. | Leave it alone. A second apply on a healthy setup must leave it untouched. |
+| **Drift** | A difference is confirmed. | Report it. On apply, correct only the owned difference. |
+| **Unknown** | The state can't be established. | Say what couldn't be checked and how to verify it. Skip dependent changes. |
+| **Error** | An operation failed. | Report the failure and an actionable next step. Never claim success. |
+
+If Hammerspoon's interprocess communication (IPC) is unavailable, its
+running state is **unknown** from that check alone.
+Check for the process in Activity Monitor before concluding it stopped.
+If a Keychain lookup is inaccessible, the credential's presence is
+**unknown**. Have the person verify access and retry the lookup. Never
+create, replace or delete a credential on that evidence.
+
+## How to review a proposal
+
+Apply the same five questions to each proposed responsibility. The first
+example describes a setup goal. The second explains why the existing GitHub
+shim needs a migration path.
+
+| Question | Start Hammerspoon at login | Choose a GitHub token by parsing every command |
+| --- | --- | --- |
+| What does it restore? | The declared shortcuts after login. | It chooses an identity during each operation. |
+| What does the native tool leave unmet? | Hammerspoon can start at login, but its local choice must be reproduced on another Mac. | Account selection belongs to the CLI. Duplicating its parser requires tracking every syntax change. |
+| What can we inspect safely? | Read the startup setting and check the running process separately. | A mapping can be inspected, but it can't prove how every future invocation will be interpreted. |
+| What happens on a second apply? | Leave matching startup settings and the running app alone. | Installing the wrapper once still leaves it making access decisions on every call. |
+| Can the tool work independently? | Yes. Hammerspoon handles keystrokes itself. | The wrapped workflow depends on interception for every call. |
+| **Decision** | **Accept** startup as part of restoring the environment. | **Reject** this pattern for new work. Migrate the existing wrapper safely. |
+
+| Other proposal | Decision | Why |
+| --- | --- | --- |
+| Configure Git commit signing | Accept | Prepares Git to use the chosen signing integration. |
+| Add a command to open a pull request | Reject | GitHub CLI already owns the operation. |
+| Detect a missing dependency | Accept | Diagnoses the environment. |
+| Add a project task manager | Reject | The project owns its tasks. |
+| Configure 1Password integrations | Accept | Prepares local tools to use 1Password. |
+| Manage each project's secrets | Evaluate separately | Consumers, security needs and migration costs need their own review. |
