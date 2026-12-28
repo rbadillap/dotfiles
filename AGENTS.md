@@ -82,6 +82,11 @@ changing access, migrating credentials or removing an integration.
   (gh-stack) are rebased onto the layer below and force-pushed with
   `--force-with-lease` by `gh stack sync`. That's how stacks work; it never
   applies to `main` or to a branch someone else works on.
+- Open every pull request as a draft with `gh pr create --draft`. Keep it
+  in draft while pushing changes. Mark it ready with `gh pr ready` only
+  when the work is complete and all applicable checks have passed on the
+  latest commit. Group follow-up fixes before pushing because each push
+  after that can trigger another paid Vercel review.
 - Everything in this repo is written in English.
 - Keep it minimal: add files and folders only when needed. Update README.md
   and this file in the same change as the structure they describe.
