@@ -56,7 +56,7 @@ case "$tool $*" in
     echo 1 > "$HOME/autohide" ;;
   'killall Dock') echo "$tool $*" >> "$HOME/effects" ;;
   'pgrep -xq Dock'|'sleep 1') exit 0 ;;
-  'mise ls --global --missing') exit 1 ;;
+  'mise ls --global --missing') echo PRIVATE_FIXTURE >&2; exit 1 ;;
   "chmod 644 $HOME/shared")
     echo 'chmod 644 shared' >> "$HOME/effects"
     /bin/chmod "$@" ;;

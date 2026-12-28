@@ -8,6 +8,9 @@
 # that need sudo say so and ask for your password. At the end it restarts apps
 # that need it and lists anything left for you, such as logging out.
 #
+# If a required inspection fails, the affected change is skipped. Other
+# settings can still change. Review the output before retrying.
+#
 # With a single setting it applies without saving to config/: to keep it, add
 # the same line to a config file.
 #

@@ -50,6 +50,15 @@ fail() {
   echo error >> "$DOT_DRIFT"
 }
 
+# A required read was inconclusive. Supply only a public label and guidance,
+# never the output of the failed command or the arguments of a setting.
+unverified() {
+  printf '  %s?%s %s\n      %s\n' "$c_err" "$c_off" "$1" "$2" >&2
+  if [ "$DOT_MODE" = apply ]; then printf '      Skipped %s.\n' "$3" >&2; fi
+  DOT_DIRTY=1
+  echo error >> "$DOT_DRIFT"
+}
+
 # effect <text>: something the user must do for this setting to take effect.
 # No-op unless the setting changed something.
 effect() {
@@ -87,6 +96,7 @@ report() {
   if [ -s "$DOT_DRIFT" ]; then
     if grep -qx error "$DOT_DRIFT"; then
       echo; echo "Errors found."
+      if [ "$DOT_MODE" = apply ]; then echo "Other changes may have been applied."; fi
     elif [ "$DOT_MODE" = check ]; then
       echo; echo "Differences found. Run 'dot apply' to fix them."
     fi

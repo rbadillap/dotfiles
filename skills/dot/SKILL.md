@@ -65,6 +65,13 @@ The human's step, never yours:
 A preference with no setting yet means adding one to the repo: follow its
 `AGENTS.md`.
 
+## Inconclusive checks
+
+A `?` on a required setting means dot could not verify it. Check the
+reported prerequisite first. Do not use apply, force or credential
+replacement to diagnose a failed read. An apply can skip that setting
+and still change independent ones. Check again before retrying.
+
 ## Window shortcuts
 
 `dot check windows` leaves Hammerspoon alone. An approved `dot apply windows`

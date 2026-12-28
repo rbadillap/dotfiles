@@ -13,7 +13,7 @@ mise_tools() {
   [ "$1" = installed ] || { fail "mise tools: only 'installed' is supported, got '$1'"; return; }
   command -v mise >/dev/null 2>&1 || { fail "mise isn't installed (brew formula mise)"; return; }
   # Captured before the pipe, which would hide a failed query as "nothing missing".
-  list=$(mise ls --global --missing 2>/dev/null) || { fail "mise ls failed: can't tell which tools are missing"; return; }
+  list=$(mise ls --global --missing 2>/dev/null) || { unverified "mise tools" "mise ls failed: can't tell which tools are missing. Check mise ls --global --missing." "installation"; return; }
   missing=$(printf '%s\n' "$list" | awk 'NF { print $1 "@" $2 }' | tr '\n' ' ')
   [ -n "$missing" ] || return 0
   if [ "$DOT_MODE" = apply ]; then

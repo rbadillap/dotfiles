@@ -49,3 +49,25 @@ killall Dock" apply dock
   [ "$(cat "$HOME/calls")" = "mise ls --global --missing
 mise ls --global --missing" ]
 }
+
+@test "an inconclusive inspection skips only the dependent action" {
+  mock mise defaults
+  printf '%s\n' 'mise tools installed' 'dock visibility hidden' > "$REPO/config/mixed.conf"
+  echo 0 > "$HOME/autohide"
+  dot_result 1 "? mise tools" "" check mixed
+  [[ "$output" == *"~ dock visibility"* && "$output" != *"Run 'dot apply'"* ]]
+  [[ "$output" != *"Skipped"* && "$output" != *"PRIVATE_FIXTURE"* ]]
+  mock killall sleep pgrep
+  dot_result 1 "Skipped installation" "defaults write com.apple.dock autohide -bool true
+killall Dock" apply mixed
+  [[ "$output" == *"Restarted Dock"* && "$output" == *"Other changes may have been applied"* ]]
+  [[ "$output" != *"PRIVATE_FIXTURE"* && "$output" != *"✓ mise tools"* ]]
+  dot_result 1 "✓ dock visibility" "" apply mixed
+}
+
+@test "an optional observation remains informational" {
+  echo 'example_note() {
+  note "unverified"
+}' >> "$REPO/src/settings/example.sh"
+  dot_result 0 "unverified" "" check example note test
+}
