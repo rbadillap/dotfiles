@@ -266,8 +266,8 @@ tables.
     ~/.config/varlock/config.json)
   - `claude_hook_entry` in claude.sh (adds a hook to ~/.claude/settings.json
     when missing; never rewrites or removes the rest, which Claude Code edits)
-  - `hs_start` in hammerspoon.sh (open a stopped Hammerspoon after apply
-    finishes writing its configuration)
+  - `hs_start` in hammerspoon.sh (open a stopped Hammerspoon when files
+    match. Link and shortcut changes already queue one `restart Hammerspoon`)
   - `link` in link.sh (symlinks a `config/home/` file into `~`, pointing
     into the live copy; backs up an existing file instead of overwriting it)
   - `live_copy` in live.sh (the live copy exists and sits at origin's main;

@@ -68,8 +68,10 @@ A preference with no setting yet means adding one to the repo: follow its
 ## Window shortcuts
 
 `dot check windows` leaves Hammerspoon alone. An approved `dot apply windows`
-opens it if closed. The linked `init.lua` enables Launch on Login when loaded.
-If already open, choose **Reload Config** once after updating the config.
+restarts it once after link or shortcut changes. With matching files, apply
+only opens a stopped app. The linked `init.lua` enables Launch on Login.
+On the first update, choose **Reload Config** once if the app stayed open
+without restarting.
 Verify Open at Login, Accessibility and all six shortcuts with the human
 after a fresh login and again after a restart.
 

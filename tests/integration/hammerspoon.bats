@@ -1,7 +1,7 @@
 load ../helpers/setup
 
 windows() {
-  mock defaults git id pgrep open chmod
+  mock defaults git id pgrep open chmod killall sleep
   config="$HOME/.hammerspoon"
   live="$HOME/.local/share/dotfiles/live"
   mkdir -p "$config" "$live"
@@ -32,17 +32,26 @@ windows() {
   windows
   rm "$config/init.lua" "$config/tiles"
   writes=$(printf 'write tiles\n%.0s' {1..6})
-  dot_result 0 "config linked" "$writes"$'\nopen Hammerspoon' apply windows
+  dot_result 0 "Restarted Hammerspoon" "$writes"$'\nkillall Hammerspoon\nopen Hammerspoon' apply windows
   [ -L "$config/init.lua" ]
 }
 
-@test "Hammerspoon stays open when shortcuts change" {
+@test "Hammerspoon restarts once when a shortcut changes and skips a repeat" {
   windows
   echo running > "$HOME/process"
   sed 's/^cmd+opt+left 0 25$/cmd+opt+left 0 33/' "$config/tiles" > expected
-  dot_result 0 "Reload Config" "write tiles" apply hammerspoon tile cmd+opt+left 0-33
+  dot_result 0 "Restarted Hammerspoon" $'write tiles\nkillall Hammerspoon\nopen Hammerspoon' apply hammerspoon tile cmd+opt+left 0-33
   diff -u expected "$config/tiles"
   dot_result 0 "hammerspoon tile" "" apply hammerspoon tile cmd+opt+left 0-33
+}
+
+@test "Hammerspoon restarts when only a link changes" {
+  windows
+  echo running > "$HOME/process"
+  rm "$config/windows.lua"
+  dot_result 1 "windows.lua" "" check windows
+  dot_result 0 "Restarted Hammerspoon" $'killall Hammerspoon\nopen Hammerspoon' apply windows
+  dot_result 0 "config linked" "" apply windows
 }
 
 @test "Hammerspoon skips an inconclusive process check and reports launch failures" {

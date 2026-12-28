@@ -1,10 +1,12 @@
-# Wait for all tiles before opening Hammerspoon. Only an explicit apply
-# that includes its config should bring a closed app back.
+# Only an apply that includes the linked config should open a stopped
+# Hammerspoon when its files already match.
 HS_LINKED=0
 
 hs_start() {
   [ "$DOT_MODE" = apply ] && [ "$HS_LINKED" = 1 ] || return 0
   [ ! -s "$DOT_DRIFT" ] || return 0
+  # A queued restart already opens a closed app at the end of apply.
+  grep -qxF Hammerspoon "$DOT_RESTARTS" && return 0
 
   # pgrep can also exit 1 with a diagnostic when it can't list processes.
   if ! uid=$(id -u); then fail "Cannot check Hammerspoon for this user"; return; fi

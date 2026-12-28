@@ -4,7 +4,8 @@
 
 # hammerspoon config <linked>   ~/.hammerspoon/init.lua and each automation
 # it loads (windows.lua) are links to this repo's config/home/.hammerspoon/.
-# Apply opens a stopped app. The config enables Launch on Login when loaded.
+# Apply restarts Hammerspoon after link or shortcut changes and opens it
+# if stopped. The config enables Launch on Login when loaded.
 hammerspoon_config() {
   [ "$1" = linked ] || { fail "hammerspoon config: only 'linked' is supported, got '$1'"; return; }
   for f in init.lua windows.lua; do
@@ -12,7 +13,7 @@ hammerspoon_config() {
   done
   # shellcheck disable=SC2034 # Read by hs_start after all shortcuts are written.
   HS_LINKED=1
-  effect "If Hammerspoon was already open, choose Reload Config from its menu."
+  restart Hammerspoon
 }
 
 # hammerspoon tile <combo> <from>-<to>   the shortcut puts the focused window
@@ -29,5 +30,5 @@ hammerspoon_tile() {
   file_managed_block "$HOME/.hammerspoon/tiles" 644 "# >>> [$1]
 $1 $from $to
 # <<< [$1]"
-  effect "If Hammerspoon was already open, choose Reload Config from its menu."
+  restart Hammerspoon
 }

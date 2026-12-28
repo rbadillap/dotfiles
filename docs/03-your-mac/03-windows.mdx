@@ -26,10 +26,11 @@ dot apply windows
 
 This links Hammerspoon's config into `~/.hammerspoon/`, writes the
 shortcuts to `~/.hammerspoon/tiles`, turns off macOS's own edge tiling
-(`windows native-tiling false`) and opens Hammerspoon if it is closed, even
-when the files already match. If the app was already running, choose
-**Reload Config** from its menu after changing the shortcuts or updating
-the linked Lua files. You only need to do this once per change.
+(`windows native-tiling false`) and opens Hammerspoon if it is closed.
+
+When apply changes a link or shortcut, it restarts Hammerspoon once after
+all the files are ready. If everything already matches, apply leaves a
+running app alone and opens a closed app once.
 
 `⌘⌥←` and `⌘⌥→` switch tabs in Chrome, Dia and Zed; Hammerspoon takes them
 first.
@@ -44,9 +45,12 @@ started, choose *Reload Config* from its menu bar icon.
 ## Start at login
 
 When Hammerspoon loads `init.lua`, it checks [Launch on Login](https://www.hammerspoon.org/docs/hs.html#autoLaunch)
-and enables it if needed. If Hammerspoon was already open when you first
-updated, choose **Reload Config** once. Quitting the app leaves it closed
-until you open it, apply the window setup or log in again.
+and enables it if needed. On the first update, the new `init.lua` can arrive
+behind an existing link. If Hammerspoon was already open and apply didn't
+restart it, choose **Reload Config** once from its menu.
+
+Quitting the app leaves it closed until you open it, apply the window setup
+or log in again.
 
 `dot check windows` checks the files and tiling settings. It leaves the app
 alone. Verify one Hammerspoon entry in *System Settings → General → Login

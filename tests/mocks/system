@@ -17,7 +17,12 @@ case "$tool $*" in
       inaccessible) echo "process list unavailable" >&2; exit 1 ;;
       *) exit 2 ;;
     esac ;;
-  'open -g -a Hammerspoon')
+  'killall Hammerspoon')
+    echo 'killall Hammerspoon' >> "$HOME/effects"
+    [ "$(cat "$HOME/process")" = running ] || exit 1
+    echo stopped > "$HOME/process" ;;
+  'pgrep -xq Hammerspoon') [ "$(cat "$HOME/process")" = running ] ;;
+  'open -g -a Hammerspoon'|'open -a Hammerspoon')
     echo 'open Hammerspoon' >> "$HOME/effects"
     [ ! -f "$HOME/refuse" ] || exit 1
     echo running > "$HOME/process" ;;
