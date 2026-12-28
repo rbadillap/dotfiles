@@ -65,6 +65,16 @@ The human's step, never yours:
 A preference with no setting yet means adding one to the repo: follow its
 `AGENTS.md`.
 
+## Window shortcuts
+
+`dot check windows` can confirm whether Hammerspoon is running. Login
+registration stays unknown until the human checks Open at Login in System
+Settings. With `hammerspoon launch-at-login true`, an approved
+`dot apply windows` can start the app and change its native login preference.
+With `false`, keep it open to disable startup. Omit the setting to leave login
+alone. Never enable IPC or AppleScript access. Accessibility approval and
+testing all six shortcuts after login and restart are human steps.
+
 ## Output and exit codes
 
 - stdout carries only the result (a path for `clone` and `fork`, a reference

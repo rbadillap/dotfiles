@@ -78,10 +78,12 @@ by its path, since the shell function only exists in interactive zsh.
   relative path (`../03-your-mac/05-editor.mdx`); `pnpm --dir site exec
   blume validate` must find no broken links.
 - Hammerspoon can control any app and runs arbitrary Lua, so use it only
-  for what can't be declared another way (today: window tiling). Its config
-  is `config/home/.hammerspoon/`: `init.lua` only loads one file per
-  automation (`windows.lua`), each linked by `hammerspoon config` and
-  reviewed like code. Values it needs come from `config/` through a setting
+  for window tiling and its own login preference. In `config/home/.hammerspoon/`,
+  `init.lua` only loads modules (`windows.lua`, `startup.lua`), each linked by
+  `hammerspoon config` and reviewed like code. Keep check passive. Only
+  an explicit apply may request `hs.autoLaunch` changes. Never enable IPC
+  or AppleScript access. Confirm Open at Login, Accessibility and shortcuts
+  separately with the human. Pass validated values through a setting
   that writes a data file (like `~/.hammerspoon/tiles`), never Lua.
 - Docs describe what exists and how it works, never how it was decided (what
   was tried, which alternatives lost). That belongs in commit messages.
@@ -263,6 +265,9 @@ tables.
     ~/.config/varlock/config.json)
   - `claude_hook_entry` in claude.sh (adds a hook to ~/.claude/settings.json
     when missing; never rewrites or removes the rest, which Claude Code edits)
+  - `hs_login`, `hs_config_changed` and `hs_finish` in hammerspoon.sh (defer
+    launch and reload until after file updates, with a temporary request to
+    `startup.lua` on apply)
   - `link` in link.sh (symlinks a `config/home/` file into `~`, pointing
     into the live copy; backs up an existing file instead of overwriting it)
   - `live_copy` in live.sh (the live copy exists and sits at origin's main;

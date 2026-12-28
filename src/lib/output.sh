@@ -82,7 +82,7 @@ report() {
   fi
   if [ -s "$DOT_DRIFT" ]; then
     if grep -qx error "$DOT_DRIFT"; then
-      echo; echo "Errors found; nothing was changed for those settings."
+      echo; echo "Errors found."
     elif [ "$DOT_MODE" = check ]; then
       echo; echo "Differences found. Run 'dot apply' to fix them."
     fi

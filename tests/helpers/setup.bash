@@ -10,19 +10,25 @@ setup() {
   # Stage only known inputs. Never copy the checkout or dereference a link.
   cd "$tests/.." || return 1
   for file in bin src src/{commands,lib,settings} tests tests/{fixtures,mocks} \
-              bin/dot src/commands/dot-{check,apply} src/lib/{conf,defaults,file,output,run}.sh \
-              src/settings/{dock,mise}.sh tests/fixtures/* tests/mocks/system; do
+              bin/dot src/commands/dot-{check,apply} src/lib/{conf,defaults,file,keys,link,live,output,run}.sh \
+              src/settings/{dock,hammerspoon,mise,windows}.sh src/lib/hammerspoon.sh tests/fixtures/* tests/mocks/system \
+              config config/windows.conf config/home config/home/.hammerspoon config/home/.hammerspoon/*.lua; do
     if [[ -L "$file" ]]; then echo "Refusing symlink: $file"; return 1; fi
   done
   cp src/commands/dot-{check,apply} "$REPO/src/commands"
-  cp src/lib/{conf,defaults,file,output,run}.sh "$REPO/src/lib"
-  cp src/settings/{dock,mise}.sh "$FIXTURES/example.sh" "$REPO/src/settings"
+  cp src/lib/{conf,defaults,file,keys,link,live,output,run}.sh "$REPO/src/lib"
+  cp src/settings/{dock,hammerspoon,mise,windows}.sh "$FIXTURES/example.sh" "$REPO/src/settings"
   cp "$FIXTURES/settings.toml" "$REPO/dot.toml"
   cp "$FIXTURES/dock.conf" "$REPO/config"
+  cp config/windows.conf "$REPO/config"
+  mkdir -p "$REPO/config/home/.hammerspoon"
+  cp config/home/.hammerspoon/*.lua "$REPO/config/home/.hammerspoon"
 
   # Exercise the dispatcher's Homebrew logic with a real, empty stand-in directory.
   # shellcheck disable=SC2016 # Expand HOME in the staged script.
   sed 's|/opt/homebrew/bin|$HOME/brew/bin|g' bin/dot > "$REPO/bin/dot"
+  # shellcheck disable=SC2016 # The test owns this app bundle.
+  sed 's|=/Applications/|=$HOME/Applications/|g' src/lib/hammerspoon.sh > "$REPO/src/lib/hammerspoon.sh"
   chmod +x "$REPO/bin/dot"
   if grep -En '(^|[^[:alnum:]_$}])/(usr|opt|s?bin)/' "$REPO/bin/dot" "$REPO"/src/*/* | grep -v ':#!/bin/sh$'; then
     echo "Review absolute paths before staging this code"
@@ -30,13 +36,13 @@ setup() {
   fi
 
   # Only these host utilities are reachable from dot. Guards precede any decoy.
-  for tool in awk cat dirname grep head mkdir mktemp readlink rm sed tail tr; do
+  for tool in awk cat dirname grep head ln mkdir mktemp mv readlink rm rmdir sed tail tr; do
     ln -s "$(command -v "$tool")" "$HOME/bin/$tool"
   done
   cp tests/mocks/system "$HOME/system"
   [[ -x "$HOME/system" ]] || { echo "tests/mocks/system must be executable"; return 1; }
   for tool in defaults chmod killall pgrep sleep mise sudo security op brew open curl \
-              ssh ssh-add git gh wget scutil launchctl osascript; do
+              ssh ssh-add id git gh wget scutil launchctl osascript; do
     ln -s ../system "$HOME/guards/$tool"
   done
   echo 1 > "$HOME/autohide"

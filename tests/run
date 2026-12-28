@@ -9,13 +9,18 @@ bats=$(MISE_OFFLINE=1 mise which bats --tool=bats@1.14.0) || {
   exit 1
 }
 
+lua=$(MISE_OFFLINE=1 mise which lua --tool=lua@5.4.7) || {
+  echo "Run mise install lua@5.4.7 first" >&2
+  exit 1
+}
+
 # Keep Bats itself away from user configuration, including shell startup files.
 suite=$(mktemp -d)
 trap 'rm -rf "$suite"' EXIT
 trap 'exit 1' HUP INT TERM
 clean() {
   /usr/bin/env -i HOME="$suite" TMPDIR="$suite" BATS_TMPDIR="$suite" \
-    PATH=/usr/bin:/bin:/usr/sbin:/sbin "$bats" "$@"
+    PATH=/usr/bin:/bin:/usr/sbin:/sbin TEST_LUA="$lua" "$bats" "$@"
 }
 [ "$(clean --version)" = "Bats 1.14.0" ] || { echo "Expected Bats 1.14.0" >&2; exit 1; }
 # Bats 1.14 fails an empty selection by default.

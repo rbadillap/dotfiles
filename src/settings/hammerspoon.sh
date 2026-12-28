@@ -3,13 +3,25 @@
 # (manual).
 
 # hammerspoon config <linked>   ~/.hammerspoon/init.lua and each automation
-# it loads (windows.lua) are links to this repo's config/home/.hammerspoon/
+# it loads (windows.lua and startup.lua) are links to this repo's config/home/.hammerspoon/
 hammerspoon_config() {
   [ "$1" = linked ] || { fail "hammerspoon config: only 'linked' is supported, got '$1'"; return; }
-  for f in init.lua windows.lua; do
+  for f in windows.lua startup.lua init.lua; do
     link "config/home/.hammerspoon/$f" "$HOME/.hammerspoon/$f"
   done
-  restart Hammerspoon
+  hs_config_changed linked
+}
+
+# hammerspoon launch-at-login <true|false>   true opens Hammerspoon on apply
+# and enables Launch on Login. false disables it while the app is running,
+# without opening or quitting it. Omit to leave login alone. Check reports
+# process state only; verify startup in System Settings > Login Items.
+hammerspoon_launch_at_login() {
+  if [ "$#" -ne 1 ] || { [ "$1" != true ] && [ "$1" != false ]; }; then
+    fail "hammerspoon launch-at-login: expected true or false"
+    return
+  fi
+  hs_login "$1"
 }
 
 # hammerspoon tile <combo> <from>-<to>   the shortcut puts the focused window
@@ -26,5 +38,5 @@ hammerspoon_tile() {
   file_managed_block "$HOME/.hammerspoon/tiles" 644 "# >>> [$1]
 $1 $from $to
 # <<< [$1]"
-  restart Hammerspoon
+  hs_config_changed
 }

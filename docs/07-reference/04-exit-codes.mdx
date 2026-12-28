@@ -5,9 +5,12 @@ description: What dot's exit codes mean, and where its messages and results go.
 
 | Code | Meaning                                                                    |
 |------|----------------------------------------------------------------------------|
-| `0`  | success: everything matches, applied, cloned                               |
+| `0`  | no observed differences or errors, or the command succeeded                |
 | `1`  | differences found, or something failed                                     |
 | `2`  | bad usage: unknown command, flag or file, or `dot.toml` missing or invalid |
+
+Read the notes even when `dot check` exits 0. For example,
+[Hammerspoon's login registration](../03-your-mac/03-windows.mdx) needs a manual check.
 
 `dot defaults diff` is the exception: it looks for changes, so `0` means it
 found some and `1` that nothing changed (or a domain couldn't be read).
