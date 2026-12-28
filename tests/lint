@@ -1,0 +1,25 @@
+#!/bin/sh
+# Parse each file separately. sh -n file1 file2 would only parse file1.
+set -eu
+cd "$(dirname "$0")/.."
+set -- bin/dot install.sh src/commands/* src/lib/*.sh src/settings/*.sh src/shims/* \
+  tests/run tests/lint tests/mocks/* tests/fixtures/*.sh
+for file do /bin/sh -n "$file"; done
+for file in config/shell/*.zsh; do /bin/zsh -fn "$file"; done
+for file in tests/helpers/*.bash; do /bin/bash -n "$file"; done
+
+lint=$(MISE_OFFLINE=1 mise which shellcheck --tool=shellcheck@0.11.0)
+"$lint" --norc -s bash tests/helpers/*.bash
+"$lint" --norc -s bats tests/unit/*.bats tests/integration/*.bats
+
+# Compare reviewed findings by file and rule, including repeated occurrences.
+# A tool error must never be mistaken for a finding (ShellCheck exit 1).
+export LC_ALL=C
+report=$(mktemp)
+trap 'rm -f "$report"' EXIT
+"$lint" --norc -s sh -f gcc "$@" > "$report" || [ "$?" -eq 1 ]
+if ! awk -F: '{ print $1, substr($0, length($0)-6, 6) }' "$report" | sort | uniq -c |
+  awk '{ print $2, $3, $1 }' | diff -u tests/shellcheck-baseline -; then
+  cat "$report" >&2
+  exit 1
+fi

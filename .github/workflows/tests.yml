@@ -1,0 +1,33 @@
+name: tests
+on: pull_request
+permissions:
+  contents: read
+
+jobs:
+  shell:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
+        with:
+          install_args: bats@1.14.0 shellcheck@0.11.0
+      - name: Check syntax and run ShellCheck
+        run: ./tests/lint
+      - name: Run isolated units and integrations
+        run: ./tests/run
+
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
+        with:
+          install_args: node@24 pnpm@12.9.1
+      - name: Install site dependencies
+        run: mise exec node@24 pnpm@12.9.1 -- pnpm --dir site install --frozen-lockfile
+      - name: Validate documentation links
+        run: mise exec node@24 pnpm@12.9.1 -- pnpm --dir site exec blume validate

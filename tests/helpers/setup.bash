@@ -1,0 +1,83 @@
+# Bats owns BATS_TEST_TMPDIR and removes it even when an assertion fails.
+setup() {
+  local tests="$BATS_TEST_DIRNAME/.." file tool
+  FIXTURES="$tests/fixtures"
+  REPO="$BATS_TEST_TMPDIR/repo"
+  export HOME="$BATS_TEST_TMPDIR/home" TMPDIR="$BATS_TEST_TMPDIR/tmp"
+  mkdir -p "$HOME/bin" "$HOME/guards" "$HOME/brew/bin" "$TMPDIR" "$BATS_TEST_TMPDIR/work" \
+    "$REPO/bin" "$REPO/config" "$REPO/src/"{commands,lib,settings}
+
+  # Stage only known inputs. Never copy the checkout or dereference a link.
+  cd "$tests/.." || return 1
+  for file in bin src src/{commands,lib,settings} tests tests/{fixtures,mocks} \
+              bin/dot src/commands/dot-{check,apply} src/lib/{conf,defaults,file,output,run}.sh \
+              src/settings/{dock,mise}.sh tests/fixtures/* tests/mocks/system; do
+    if [[ -L "$file" ]]; then echo "Refusing symlink: $file"; return 1; fi
+  done
+  cp src/commands/dot-{check,apply} "$REPO/src/commands"
+  cp src/lib/{conf,defaults,file,output,run}.sh "$REPO/src/lib"
+  cp src/settings/{dock,mise}.sh "$FIXTURES/example.sh" "$REPO/src/settings"
+  cp "$FIXTURES/settings.toml" "$REPO/dot.toml"
+  cp "$FIXTURES/dock.conf" "$REPO/config"
+
+  # Exercise the dispatcher's Homebrew logic with a real, empty stand-in directory.
+  # shellcheck disable=SC2016 # Expand HOME in the staged script.
+  sed 's|/opt/homebrew/bin|$HOME/brew/bin|g' bin/dot > "$REPO/bin/dot"
+  chmod +x "$REPO/bin/dot"
+  if grep -En '(^|[^[:alnum:]_$}])/(usr|opt|s?bin)/' "$REPO/bin/dot" "$REPO"/src/*/* | grep -v ':#!/bin/sh$'; then
+    echo "Review absolute paths before staging this code"
+    return 1
+  fi
+
+  # Only these host utilities are reachable from dot. Guards precede any decoy.
+  for tool in awk cat dirname grep head mkdir mktemp readlink rm sed tail tr; do
+    ln -s "$(command -v "$tool")" "$HOME/bin/$tool"
+  done
+  cp tests/mocks/system "$HOME/system"
+  [[ -x "$HOME/system" ]] || { echo "tests/mocks/system must be executable"; return 1; }
+  for tool in defaults chmod killall pgrep sleep mise sudo security op brew open curl \
+              ssh ssh-add git gh wget scutil launchctl osascript; do
+    ln -s ../system "$HOME/guards/$tool"
+  done
+  echo 1 > "$HOME/autohide"
+  : > "$HOME/calls"
+  : > "$HOME/effects"
+  : > "$HOME/unexpected"
+  cd "$BATS_TEST_TMPDIR/work" || return 1
+}
+
+mock() {
+  local tool
+  for tool do ln -s ../system "$HOME/bin/$tool"; done
+}
+
+isolated() {
+  /usr/bin/env -i HOME="$HOME" TMPDIR="$TMPDIR" PATH="$HOME/bin:$HOME/guards:$HOME/brew/bin" \
+    "$@" </dev/null
+}
+
+# Fail even when dot ignored the tool's exit status or redirected its output.
+guard() {
+  if [[ -s "$HOME/unexpected" ]]; then
+    cat "$HOME/unexpected" >&2
+    return 1
+  fi
+}
+
+teardown() {
+  guard
+}
+
+# Expect one CLI result and the complete list of mutations for that invocation.
+dot_result() {
+  local code=$1 message=$2 effects=$3
+  shift 3
+  : > "$HOME/effects"
+  run isolated "$REPO/bin/dot" "$@"
+  guard
+  # shellcheck disable=SC2154 # Bats run sets status.
+  [[ "$status" == "$code" ]] || { echo "dot $*: expected exit $code, got $status"; return 1; }
+  # shellcheck disable=SC2154 # Bats run sets output.
+  [[ "$output" == *"$message"* ]] || { echo "dot $*: expected '$message'"; return 1; }
+  diff -u <(if [[ -n "$effects" ]]; then echo "$effects"; fi) "$HOME/effects"
+}
