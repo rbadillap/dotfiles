@@ -51,10 +51,32 @@ It asks three things:
 2. **Scope:** choose *Use as global default on my system*, so `vercel` uses
    this token everywhere. It's the third option: the list starts on *Prompt
    me for each new terminal session*, so move down before pressing Enter.
-3. It finishes by printing a command that adds a line to `~/.zshrc`. Skip it:
-   `op shim vercel` puts a shim first on PATH, so every process runs
-   `vercel` through the plugin ([GitHub](./github.mdx), step 4, explains how
-   it works). Run `dot apply shell` if you haven't, and open a new terminal.
+3. Skip the extra startup line. Dot loads the generated plugin in interactive
+   Zsh. Run `dot apply shell` on a new setup and open a new terminal.
+
+## Upgrade and recovery
+
+Before switching, check the native session in your own terminal.
+
+```sh
+/opt/homebrew/bin/vercel whoami --non-interactive
+```
+
+Expect a logged-out result. If it identifies you, scripts could also use
+that login. Decide whether to sign out with `/opt/homebrew/bin/vercel logout`
+before proceeding. This can revoke the saved session. Dot never signs you out.
+
+After `dot update`, run `dot check op plugin vercel` and review the result.
+`dot apply op plugin vercel` removes only the link dot installed, once setup
+files exist. A saved login file at the default macOS location stops link
+removal. Inspect any custom link or file yourself. Open a new terminal and
+run `whence -w vercel` and `whence -p vercel`. Expect a plugin function or
+alias and the underlying CLI. Check `vercel whoami` there.
+
+If setup fails, exit the shell and use a clean `zsh -df` for diagnosis.
+To restore the previous shim, revert the migration through a reviewed PR,
+then run `dot update` and `dot apply shell` and reopen the terminal.
+Signing out of Vercel is separate from restoring a link.
 
 If you choose another scope, 1Password saves the token but `vercel` doesn't
 use it outside that scope, and `vercel whoami` answers "Logged out". Run
@@ -74,7 +96,7 @@ op item edit "Vercel API Token" --tags "1Password Shell Plugins,dotfiles"
 vercel whoami
 ```
 
-It asks for Touch ID, then prints your Vercel username. The plugin passes the
+It can ask for Touch ID before printing your Vercel username. The plugin passes the
 token with `--token` for that single command; nothing is written to disk.
 
 If the CLI offers to upgrade itself, answer no: Homebrew installed it, so
@@ -114,11 +136,11 @@ It prints `{"token": "…"}` and saves nothing. In a project that uses
 
 ```sh
 # @sensitive
-VERCEL_OIDC_TOKEN=exec(`vercel project token <name> --scope <team> --json | jq -r .token`)
+VERCEL_OIDC_TOKEN=exec(`op plugin run -- vercel project token <name> --scope <team> --json | jq -r .token`)
 ```
 
-- Varlock runs the command in another shell; the shim gives that `vercel`
-  its token too.
+- Varlock starts another shell. The explicit plugin call can request your
+  personal approval. Review the schema before running it.
 - The token is for the *development* environment: whatever it reaches (a Blob
   store, for example) must be connected to the project for Development too,
   or the request is denied.
@@ -128,10 +150,10 @@ VERCEL_OIDC_TOKEN=exec(`vercel project token <name> --scope <team> --json | jq -
 
 ## Agents
 
-Agents get no Vercel token. Once agent tokens are set up
-([GitHub](./github.mdx), step 6), an agent's `vercel` call stops with a
-message, so `vercel` runs only from your terminal, with your token. A Vercel
-token reaches a whole account or team, never a single project.
+Scripts and recognized agent shells use the native CLI. Keep it signed out
+and keep personal tokens out of their environment. A native login, an
+exported token or an explicit plugin invocation can grant access. Shell
+startup alone cannot enforce account isolation.
 
 ## Known limits of the plugin
 
@@ -155,7 +177,7 @@ honors it:
 | Time             | a few minutes to create the token; per Mac: under a minute (`op plugin init` took 36 s) | not measured |
 | Browser          | once, to create the token                   | on every Mac      |
 | 2FA              | once, when creating the token, if asked     | on every Mac, if asked |
-| Per machine      | `op plugin init vercel` (the shim comes from `dot apply shell`) | the whole login   |
+| Per machine      | `op plugin init vercel` and open a new terminal | the whole login   |
 | Expires          | as set when creating the token              | when Vercel ends the session |
 | Secret on disk   | no                                          | yes, in the CLI's config folder |
 | Touch ID         | once per terminal session                   | never |
@@ -168,11 +190,8 @@ If the token has an expiration date, Vercel emails you before it expires.
 Create a new one, then replace the value in the 1Password item. Every Mac
 picks up the new value on its next `vercel` command.
 
-## Alternative: interactive login
+## Native login
 
-```sh
-vercel login
-```
-
+Avoid `vercel login` on a Mac shared with unattended tools.
 It opens the browser to authorize this Mac, then stores a token in the
 CLI's config folder, in plain text. It has to be repeated on every Mac.

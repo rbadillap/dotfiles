@@ -56,11 +56,9 @@ Keep SSH and Git signing through 1Password. Keep interactive approvals
 separate from unattended access. A failed unattended request must never
 fall back to someone's personal credentials.
 
-Today the [GitHub](../04-your-projects/03-accounts/github.mdx) and
-[Vercel](../04-your-projects/03-accounts/vercel.mdx) shims are still active.
-An explicit `personal` mapping for a GitHub owner requires human approval.
-Before moving either integration, verify the replacement for both interactive
-and unattended use, including denied access, and verify a way to roll back.
+[Vercel](../04-your-projects/03-accounts/vercel.mdx) uses the official
+interactive plugin. The [GitHub](../04-your-projects/03-accounts/github.mdx)
+shim remains until unattended access and rollback are verified.
 The design grants no new access and retires no credentials.
 
 ## Command ownership
@@ -78,7 +76,7 @@ is still open.
 | `upgrade` | Upgrade Homebrew packages and global mise tools | **Evaluate** because Homebrew upgrades can reach packages outside the declarations. |
 | `clone` | Clone into the local repo layout | **Evaluate** the workflow against native Git and GitHub CLI. |
 | `secret` | Add, update and list project secrets in 1Password and attach references | **Evaluate separately** after identifying consumers, security requirements and migration costs. |
-| `gh` and `vercel` wrappers | Route calls through 1Password. The GitHub shim can infer the target owner from arguments to select a token. | **Retire after migration** so native tools own daily authentication once both access paths are verified. |
+| `gh` wrapper | Route calls through 1Password. The GitHub shim can infer the target owner from arguments to select a token. | **Retire after migration** so native tools own daily authentication once unattended access is verified. |
 
 ## From declaration to recovery
 

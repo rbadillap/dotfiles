@@ -85,11 +85,11 @@ after a fresh login and again after a restart.
 
 ## 1Password and Touch ID
 
-- Use `gh` and `vercel` as their own docs say, from any shell or script: a
-  shim first on PATH runs them through 1Password's shell plugin, so the token
-  reaches that process only. Don't call `op plugin run` yourself, and don't
-  run `gh auth login` or `vercel login`: their login lives in 1Password, and
-  the shim says so.
+- Check that `gh` resolves to the managed GitHub shim. If it does not,
+  stop before relying on its credential selection. Never run `gh auth login`.
+- Vercel uses the official plugin in a human terminal. Never start a native
+  login or invoke the personal plugin to obtain agent access. Check scripts
+  and Varlock schemas for explicit plugin calls before running them.
 - A token in the environment that 1Password didn't set (a project's
   `GITHUB_TOKEN`, a stray `export`) is ignored, and the shim says so on
   stderr; `gh` then uses the human's token from 1Password. The message is

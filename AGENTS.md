@@ -33,7 +33,7 @@ changing access, migrating credentials or removing an integration.
   `# >>> dotfiles` block belongs to the repo. Tools may append to the rest.
 - What runs on the Mac comes from the live copy, `~/.local/share/dotfiles/live`
   (`src/lib/live.sh`): a worktree of the repo at origin's main, which
-  `~/.zshrc`, every link into `~` (the shims, `config/home/`, hooks) and the
+  `~/.zshrc`, every link into `~` (the GitHub shim, `config/home/`, hooks) and the
   shell's `dot` point to. Only `dot update` moves it, forward along main. A
   branch or unmerged change in a working copy runs nowhere: test it with that
   copy's `bin/dot`, never by editing the live copy. Without the live copy,
@@ -56,8 +56,8 @@ changing access, migrating credentials or removing an integration.
 - Never read or print private keys, tokens or secret values. That includes
   the service account credential in the keychain (`dotfiles-op-agents`):
   only the shim reads it, straight into `op run`'s environment. Public keys come
-  from 1Password's agent (`ssh_pubkey`). Only the shim passes tokens to CLIs
-  through 1Password shell plugins or `op run` for scoped agent tokens.
+  from 1Password's agent (`ssh_pubkey`). Use the official plugin for interactive Vercel access. Only the GitHub
+  shim selects scoped agent tokens through `op run`.
   A project secret's value only travels through pipes (`dot secret`), never
   an argument, a file or the output. Creating or changing a secret's value
   is the human's step.
@@ -124,7 +124,7 @@ changing access, migrating credentials or removing an integration.
 | `src/commands/`          | one file per command                                    |
 | `src/settings/<topic>.sh`| one function per setting                                |
 | `src/lib/`               | shared code; the only code that changes the system      |
-| `src/shims/`             | executables linked first on PATH (`op-plugin`: a CLI through its 1Password plugin, for every process) |
+| `src/shims/`             | executables linked first on PATH (`op-plugin`: GitHub CLI credential selection) |
 | `config/*.conf`          | the owner's declarations (data, never executed)         |
 | `config/home/`           | files linked into `~`, mirroring their path             |
 | `config/shell/`          | top-level Zsh files load with `dot init zsh`. Source `isolated/op.zsh` only in a separate interactive terminal         |
@@ -160,7 +160,7 @@ always writes its own `dot.toml`.
 | Change a language or tool version | `config/home/.config/mise/config.toml` (global); docs/03-your-mac/06-languages.mdx |
 | Add something to the shell         | `config/shell/<topic>.zsh`                            |
 | Check 1Password Shell Plugin setup | `op plugin gh` and `op plugin vercel` in `config/shell.conf` check the CLI and local setup files. Keep initialization interactive and never load plugins during check or apply. |
-| Give every process a CLI's 1Password token | `op shim <cli>` in `config/shell.conf`; a new CLI also needs its case (token variables, login commands) in `src/shims/op-plugin` and in `op_shim` |
+| Keep GitHub routing during migration | `op shim gh` is the only remaining shim. Keep personal Vercel access in interactive Zsh. Never load the plugin from check, apply, scripts or agent shells. |
 | Limit what agents can do on GitHub | `agent_token` under `[github]` in `dot.toml`, and one token per GitHub owner under `[github.agent_tokens]` (`<owner> = "op://…"`, or `"personal"` for the human's own token through the plugin and its approval prompt; the shim picks it by the repo a command targets), references in the Agents vault, which holds only agent tokens; applied by `op agent-token gh $github.*`; the service account's credential is in the keychain (`dotfiles-op-agents`), stored by the human; docs/04-your-projects/03-accounts/github.mdx |
 | Add a personal value (names, …)    | `dot.toml` (real) and `dot.toml.example` (placeholder) |
 | Add a personal collection (identities, organizations…) | one table each in `dot.toml`, commented out in `dot.toml.example`, and a setting that takes `$<path>.*` |

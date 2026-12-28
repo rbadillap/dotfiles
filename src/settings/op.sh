@@ -4,6 +4,7 @@
 # op plugin <gh|vercel>   check the CLI and its 1Password setup files.
 # Run op plugin init <cli> yourself if prompted. Neither check nor apply
 # loads the shell script, signs in or changes your credentials.
+# Apply removes the legacy Vercel link once plugin setup files are present.
 op_plugin() {
   case "$# ${1:-}" in
     '1 gh'|'1 vercel') op_plugin_setup "$1" ;;
@@ -11,17 +12,13 @@ op_plugin() {
   esac
 }
 
-# op shim <gh|vercel>   every process that runs this CLI (a script, an agent,
-# another tool) gets its token from 1Password's shell plugin, as an
-# interactive shell does: ~/.local/share/dotfiles/shims/<cli>, first on PATH
-# (config/shell/op.zsh), is a link to src/shims/op-plugin. Without the plugin
-# (op plugin init <cli>), the real CLI runs unchanged.
+# op shim <gh>   route GitHub CLI calls through the existing GitHub shim.
 op_shim() {
-  case $1 in gh|vercel) ;; *) fail "op shim: supported CLIs are gh and vercel, got '$1'"; return ;; esac
-  link "src/shims/op-plugin" "$HOME/.local/share/dotfiles/shims/$1"
-  # Line numbers only: ~/.zshrc is the user's file.
+  [ "$#" = 1 ] && [ "$1" = gh ] || { fail "op shim: expected gh"; return; }
+  link "src/shims/op-plugin" "$HOME/.local/share/dotfiles/shims/gh"
+  # Line numbers only. Never show the contents of a shell startup file.
   lines=$(grep -n 'op/plugins\.sh' "$HOME/.zshrc" 2>/dev/null | cut -d: -f1 | paste -sd, - | sed 's/,/, /g')
-  [ -z "$lines" ] || note "~/.zshrc line(s) $lines load ~/.config/op/plugins.sh, whose $1 function is a second path the shim makes unneeded: delete them"
+  [ -z "$lines" ] || note "~/.zshrc line(s) $lines load plugins.sh separately. Check for duplicate definitions."
 }
 
 # op agent-token <gh> $github.*   an agent, or any process without a person at

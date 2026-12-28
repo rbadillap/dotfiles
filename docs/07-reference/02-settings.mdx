@@ -38,7 +38,8 @@ file can mix topics (`config/windows.conf` holds `hammerspoon …` and
 | `mouse`     | `secondary-click`   | `right`, `left`, `off`                           |
 | `mouse`     | `natural-scrolling` | `true`, `false`; macOS applies it to the trackpad too |
 | `screenshot` | `save-to`         | `clipboard`, `desktop` (macOS default), `preview`: where ⌘⇧3 and ⌘⇧4 send it |
-| `op`        | `shim`              | `gh`, `vercel`: every process runs it through 1Password's shell plugin |
+| `op`        | `plugin`            | `gh` or `vercel`. Inspect setup files. Apply can remove the old managed Vercel link. |
+| `op`        | `shim`              | `gh` only. Install the GitHub shim. |
 | `op`        | `agent-token`       | `gh $github.*`: agents, and processes without a terminal, use the token under `github.agent_tokens` for the repo's owner (`personal`: yours, with 1Password's approval on each call), or `github.agent_token`, instead of your token |
 | `shell`     | `live`              | `main`: the live copy at `~/.local/share/dotfiles/live` is at origin's main (`dot update` moves it) |
 | `shell`     | `init`              | `zsh`: the managed block in `~/.zshrc`, loading `dot` from the live copy |

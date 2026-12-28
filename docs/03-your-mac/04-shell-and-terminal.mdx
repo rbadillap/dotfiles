@@ -51,7 +51,7 @@ numbers only, never their content, because a line may hold a secret:
 | `config/shell/editor.zsh`  | `EDITOR` and `VISUAL`, from git's `core.editor` ([Editor](./05-editor.mdx)) |
 | `config/shell/make.zsh`    | `make` is GNU Make 4 from Homebrew, not macOS's 3.81 ([Apps and tools](./01-apps-and-tools.mdx)) |
 | `config/shell/mise.zsh`    | the right tool versions per folder, and a uv project's `.venv` ([Languages and versions](./06-languages.mdx)) |
-| `config/shell/op.zsh`      | puts the `op shim` shims first on PATH, so `gh` and `vercel` get their tokens from 1Password in every process ([GitHub](../04-your-projects/03-accounts/github.mdx)) |
+| `config/shell/op.zsh`      | loads the official Vercel plugin in interactive Zsh and keeps the GitHub shim on PATH ([GitHub](../04-your-projects/03-accounts/github.mdx)) |
 | `config/shell/prompt.zsh`  | Starship                                              |
 | `config/shell/ssh.zsh`     | `SSH_AUTH_SOCK` is 1Password's SSH agent, so `ssh-add -L` and agent forwarding see its keys ([1Password and GitHub](../02-get-started/04-1password-and-github.mdx)) |
 | `config/shell/varlock.zsh` | Varlock completion ([Secrets](../04-your-projects/02-secrets/index.mdx)) |
@@ -73,8 +73,12 @@ If a tool is missing, run `dot apply packages`. For missing setup files,
 Choose your credential in 1Password when setting up
 [GitHub](../04-your-projects/03-accounts/github.mdx) or
 [Vercel](../04-your-projects/03-accounts/vercel.mdx).
-Leave the generated `plugins.sh` out of your startup files while the shims
-are on PATH.
+Let dot load `plugins.sh` once. Skip the separate startup line from
+1Password. The generated file can define both commands. During migration
+dot keeps the Vercel definition and leaves GitHub on its existing shim.
+If you already define either command, resolve that conflict yourself.
+See [upgrading Vercel](../04-your-projects/03-accounts/vercel.mdx#upgrade-and-recovery)
+before removing the old link.
 
 Both check and apply inspect the local files without loading them. A pass
 means the files are present and readable. To verify access, follow the
@@ -106,7 +110,7 @@ The loader refuses a PATH containing dot's shim directory. It loads
 To verify access, switch to a project you can read and run `gh repo view`,
 `vercel whoami` or `vercel list`. These commands can ask for authorization.
 Type `exit` to return to your regular shell. The trial leaves your normal
-PATH, dot's shims and your login setup in place.
+PATH, the GitHub shim and your login setup in place.
 
 ## Terminal and font
 
