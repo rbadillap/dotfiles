@@ -40,6 +40,10 @@ npx skills add rbadillap/dotfiles --skill dot --global
 
 More in [Agents](docs/06-agents/index.mdx).
 
+## Tests
+
+[Run the isolated regression suite](tests/README.md).
+
 ## License
 
 [MIT](LICENSE): fork it and make it yours.

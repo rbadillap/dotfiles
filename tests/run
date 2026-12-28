@@ -1,0 +1,22 @@
+#!/bin/sh
+# Run the offline suite, optionally filtering test names by a regular expression.
+set -eu
+[ "$#" -le 1 ] || { echo "Usage: ./tests/run [pattern]" >&2; exit 2; }
+cd "$(dirname "$0")"
+command -v mise >/dev/null || { echo "tests/run needs mise (see tests/README.md)" >&2; exit 1; }
+bats=$(MISE_OFFLINE=1 mise which bats --tool=bats@1.14.0) || {
+  echo "Run mise install bats@1.14.0 first" >&2
+  exit 1
+}
+
+# Keep Bats itself away from user configuration, including shell startup files.
+suite=$(mktemp -d)
+trap 'rm -rf "$suite"' EXIT
+trap 'exit 1' HUP INT TERM
+clean() {
+  /usr/bin/env -i HOME="$suite" TMPDIR="$suite" BATS_TMPDIR="$suite" \
+    PATH=/usr/bin:/bin:/usr/sbin:/sbin "$bats" "$@"
+}
+[ "$(clean --version)" = "Bats 1.14.0" ] || { echo "Expected Bats 1.14.0" >&2; exit 1; }
+# Bats 1.14 fails an empty selection by default.
+clean --print-output-on-failure --filter "${1:-.}" unit integration

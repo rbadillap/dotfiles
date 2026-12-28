@@ -1,0 +1,24 @@
+#!/bin/sh
+# Only these synthetic operations are supported. Never forward unknown calls.
+set -eu
+tool=${0##*/}
+printf '%s\n' "$tool $*" >> "$HOME/calls"
+deny() {
+  echo "Unexpected operation: $tool $*" >> "$HOME/unexpected"
+  exit 99
+}
+case $0 in "$HOME/guards/"*) deny "$@" ;; esac
+case "$tool $*" in
+  'defaults read com.apple.dock autohide') cat "$HOME/autohide" ;;
+  'defaults read com.apple.dock autohide-delay') echo 1000 ;;
+  'defaults write com.apple.dock autohide -bool true')
+    echo "$tool $*" >> "$HOME/effects"
+    echo 1 > "$HOME/autohide" ;;
+  'killall Dock') echo "$tool $*" >> "$HOME/effects" ;;
+  'pgrep -xq Dock'|'sleep 1') exit 0 ;;
+  'mise ls --global --missing') exit 1 ;;
+  "chmod 644 $HOME/shared")
+    echo 'chmod 644 shared' >> "$HOME/effects"
+    /bin/chmod "$@" ;;
+  *) deny "$@" ;;
+esac
