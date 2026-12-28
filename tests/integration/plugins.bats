@@ -79,13 +79,14 @@ gh repo view
 vercel whoami" ]
 }
 
-@test "isolated Zsh refuses shims and leaves normal shell initialization alone" {
+@test "isolated Zsh refuses the GitHub shim and requires both plugins" {
   plugin_files
   local shims="$HOME/.local/share/dotfiles/shims"
   mkdir -p "$shims"
   ln -s "$HOME/system" "$shims/gh"
   # shellcheck disable=SC2016
   run isolated /bin/zsh -dfi +m -c '
+    export CODEX_SANDBOX=1
     source "$1/op.zsh"
     [[ $(whence -p gh) = "$HOME/.local/share/dotfiles/shims/gh" ]] || exit 2
     source "$1/isolated/op.zsh"
@@ -106,4 +107,91 @@ vercel whoami" ]
   [ "$status" -eq 1 ]
   [[ "$output" == *"both gh and vercel"* ]]
   [ ! -s "$HOME/calls" ]
+}
+
+@test "Vercel migration removes only the managed link once and leaves gh untouched" {
+  plugin_files
+  local shims="$HOME/.local/share/dotfiles/shims" target="$HOME/.local/share/dotfiles/live/src/shims/op-plugin"
+  mkdir -p "$shims"
+  ln -s "$target" "$shims/vercel"
+  ln -s "$target" "$shims/gh"
+  dot_result 1 "legacy" "" check op plugin vercel
+  [ -L "$shims/vercel" ]
+  dot_result 0 "legacy" "" apply op plugin vercel
+  [ ! -L "$shims/vercel" ]
+  dot_result 0 "✓ op plugin vercel" "" apply op plugin vercel
+  [ "$(readlink "$shims/gh")" = "$target" ]
+  ln -s "$HOME/custom" "$shims/vercel"
+  dot_result 1 "unmanaged" "" apply op plugin vercel
+  [ "$(readlink "$shims/vercel")" = "$HOME/custom" ]
+  rm "$shims/vercel"
+  echo user > "$shims/vercel"
+  dot_result 1 "unmanaged" "" apply op plugin vercel
+  [ "$(cat "$shims/vercel")" = user ]
+  [ ! -s "$HOME/calls" ]
+}
+
+@test "interactive Vercel uses the official plugin once and keeps gh on PATH" {
+  plugin_files
+  local shims="$HOME/.local/share/dotfiles/shims"
+  mkdir -p "$shims"
+  ln -s "$HOME/system" "$shims/gh"
+  cat > "$HOME/.config/op/plugins.sh" <<'SCRIPT'
+echo loaded >> "$HOME/calls"
+gh() { exit 78; }
+vercel() { return 73; }
+SCRIPT
+  # shellcheck disable=SC2016
+  run isolated /bin/zsh -dfi +m -c '
+    source "$1" && source "$1" || exit 1
+    [[ $(whence -p gh) == "$HOME/.local/share/dotfiles/shims/gh" ]] || exit 2
+    (( ! $+functions[gh] && ! $+aliases[gh] && $+functions[vercel] )) || exit 3
+    vercel whoami
+  ' zsh "$REPO/config/shell/op.zsh"
+  [ "$status" -eq 73 ]
+  [ "$(cat "$HOME/calls")" = loaded ]
+}
+
+@test "scripts and agent shells never source personal Vercel access" {
+  plugin_files
+  local marker
+  for marker in CODEX_SANDBOX CLAUDECODE CURSOR_AGENT AI_AGENT; do
+    run isolated /usr/bin/env "$marker=1" /bin/zsh -dfi +m "$REPO/config/shell/op.zsh"
+    [ "$status" -eq 0 ]
+  done
+  run isolated /bin/zsh -df "$REPO/config/shell/op.zsh"
+  [ "$status" -eq 0 ]
+  guard
+}
+
+@test "missing plugin files and a saved login keep the legacy Vercel link" {
+  local shims="$HOME/.local/share/dotfiles/shims"
+  mkdir -p "$shims" "$HOME/Library/Application Support/com.vercel.cli"
+  ln -s "$HOME/.local/share/dotfiles/live/src/shims/op-plugin" "$shims/vercel"
+  dot_result 0 "op plugin init vercel" "" apply op plugin vercel
+  [ -L "$shims/vercel" ]
+  plugin_files
+  echo '{}' > "$HOME/Library/Application Support/com.vercel.cli/auth.json"
+  dot_result 1 "saved Vercel login" "" apply op plugin vercel
+  [ -L "$shims/vercel" ]
+  [ ! -s "$HOME/calls" ]
+}
+
+@test "a user definition survives startup and removing the plugin restores native resolution" {
+  plugin_files
+  # shellcheck disable=SC2016
+  run isolated /bin/zsh -dfi +m -c '
+    vercel() { return 74; }
+    source "$1"
+    vercel
+  ' zsh "$REPO/config/shell/op.zsh"
+  [ "$status" -eq 74 ]
+  rm "$HOME/.config/op/plugins.sh"
+  # shellcheck disable=SC2016
+  run isolated /bin/zsh -dfi +m -c '
+    source "$1"
+    [[ $(whence -w vercel) == "vercel: command" ]]
+  ' zsh "$REPO/config/shell/op.zsh"
+  [ "$status" -eq 0 ]
+  guard
 }

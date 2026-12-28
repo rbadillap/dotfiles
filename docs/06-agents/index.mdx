@@ -37,11 +37,9 @@ into one shell call.
 [Accounts](../04-your-projects/03-accounts/index.mdx) compares what each login
 costs.
 
-Agents and scripts invoke `gh` and `vercel` normally. The shims from
-`op shim` come first on PATH. With the 1Password shell plugins set up,
-the shims use them by default. They ignore a token supplied by a project's
-`.env` and tell you why. Running `gh auth login` or `vercel login` tells
-you the login lives in 1Password.
+Check that `gh` resolves to the GitHub shim before relying on its access
+rules. The shim ignores an unrelated environment token and blocks native
+login commands.
 
 With [agent tokens](../04-your-projects/03-accounts/github.mdx) configured,
 the GitHub shim uses the target repo to select the owner's mapping or the
@@ -54,8 +52,9 @@ configured default.
 - **Explicit `personal` mapping.** Calls for that owner use your token
   through the shell plugin and require your approval.
 
-In this setup `vercel` has no agent token, so it fails for agents and
-works from your terminal.
+[Vercel](../04-your-projects/03-accounts/vercel.mdx) uses the official
+plugin in interactive Zsh. Check that plain CLI calls from scripts stay
+signed out. A saved login or explicit plugin call changes that result.
 
 An agent never puts a token in its own shell, because its output is kept on
 disk. A project's secrets reach it through the project's `.env.schema`

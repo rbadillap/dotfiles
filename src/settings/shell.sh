@@ -1,6 +1,6 @@
 # Shell settings.
 
-# shell live <main>   ~/.zshrc, the links into ~ and the gh and vercel shims
+# shell live <main>   ~/.zshrc, the links into ~ and the gh shim
 # run ~/.local/share/dotfiles/live, a copy of this repo at origin's main
 # branch, never the working copy: a branch checked out there runs nowhere.
 # dot update creates the copy and moves it to the latest main; check reports

@@ -38,6 +38,7 @@ op_plugin_setup() {
     changed "1Password plugin for $1" "missing setup files" "run op plugin init $1 in your terminal"
   else
     note "setup files present, login not checked"
+    if [ "$1" = vercel ]; then op_retire_shim "$1"; fi
   fi
 }
 
@@ -136,4 +137,29 @@ op_agent_ref() {
     op://?*/?*/?*) ;;
     *) fail "op agent-token: $1 must be op://<vault>/<item>/<field>, got '$2'"; return 1 ;;
   esac
+}
+
+# Remove only the exact link created by link(). The source may already be gone.
+op_retire_shim() {
+  dir=$HOME/.local/share/dotfiles/shims
+  target=$dir/$1
+  if [ -L "$dir" ] || { [ -d "$dir" ] && [ ! -x "$dir" ]; }; then
+    fail "cannot safely inspect $dir"
+    return
+  fi
+  [ -e "$target" ] || [ -L "$target" ] || return 0
+  if [ ! -L "$target" ] || [ "$(readlink "$target")" != "$DOT_LIVE/src/shims/op-plugin" ]; then
+    fail "unmanaged $target: inspect it before switching"
+    return
+  fi
+  if [ "$1" = vercel ] && [ -f "$HOME/Library/Application Support/com.vercel.cli/auth.json" ]; then
+    fail "check the saved Vercel login before removing the legacy shim (see the Vercel guide)"
+    return
+  fi
+  if [ "$DOT_MODE" = apply ]; then
+    rm "$target" || { fail "cannot remove $target"; return; }
+    DOT_CHANGED=1
+    effect "Open a new terminal to use the 1Password Shell Plugin."
+  fi
+  changed "legacy $1 shim" "installed" "removed"
 }

@@ -252,10 +252,7 @@ approval prompt; what each token can do is what you set when creating
 it on GitHub. A `gh` started by another `gh` (an extension) keeps its
 parent's token.
 
-Once an agent token exists, an agent never gets your token from any shim,
-except for an owner you set to `personal`, and then only with your approval: a
-CLI without an agent token of its own, such as `vercel`, fails for agents
-and works only from your terminal.
+Vercel has its [own setup](./vercel.mdx). GitHub mappings do not control it.
 
 The service account's credential goes only into `op run`, never into `gh`
 or what `gh` starts. If anything fails (no credential in the keychain, the
