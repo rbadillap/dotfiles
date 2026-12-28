@@ -1,10 +1,26 @@
 # AGENTS.md
 
-macOS setup as code. `config/*.conf` declares settings; `dot check` compares
-them with the Mac and `dot apply` fixes the differences. `dot` is the single
-entry point for everything. Human docs: docs/, published by site/ (a Blume
-site); README.md points to them. Run `bin/dot --help` from the repo root; in scripts, call `dot`
-by its path, since the shell function only exists in interactive zsh.
+dot configures, verifies and restores a personal macOS setup.
+`config/*.conf` declares settings, `dot check` compares them with the Mac
+and `dot apply` fixes differences. README.md points to the human docs in
+`docs/`, published by `site/` (Blume). Run `bin/dot --help` from the repo
+root. In scripts, call `dot` by its path since the shell function only
+exists in interactive zsh.
+
+## Before adding a responsibility
+
+Use [Architecture](docs/05-extend/05-architecture.mdx) for scope, command
+ownership and worked examples. Answer these questions in the proposal.
+
+1. What part of the environment does this configure, verify or recover?
+2. Which requirement does the native tool leave unmet?
+3. How can we inspect the result without changing anything?
+4. How can we apply it repeatedly without unintended effects?
+5. Can the underlying tool still work day to day without invoking dot?
+
+If an answer is missing, explain the gap before expanding scope. Existing
+commands and shims remain in use. A target design alone never authorizes
+changing access, migrating credentials or removing an integration.
 
 ## Rules
 
@@ -40,10 +56,11 @@ by its path, since the shell function only exists in interactive zsh.
 - Never read or print private keys, tokens or secret values. That includes
   the service account credential in the keychain (`dotfiles-op-agents`):
   only the shim reads it, straight into `op run`'s environment. Public keys come
-  from 1Password's agent (`ssh_pubkey`); tokens reach CLIs only through
-  1Password shell plugins; a project secret's value only travels through
-  pipes (`dot secret`), never an argument, a file or the output. Creating or
-  changing a secret's value is the human's step.
+  from 1Password's agent (`ssh_pubkey`). Only the shim passes tokens to CLIs
+  through 1Password shell plugins or `op run` for scoped agent tokens.
+  A project secret's value only travels through pipes (`dot secret`), never
+  an argument, a file or the output. Creating or changing a secret's value
+  is the human's step.
 - Output never shows the content of a file the user owns (`~/.zshrc`, say):
   any line of it may hold a secret. Point to it by line number instead.
   `dot defaults diff` follows this too: its report is counts only (see
@@ -83,8 +100,9 @@ by its path, since the shell function only exists in interactive zsh.
   automation (`windows.lua`), each linked by `hammerspoon config` and
   reviewed like code. Values it needs come from `config/` through a setting
   that writes a data file (like `~/.hammerspoon/tiles`), never Lua.
-- Docs describe what exists and how it works, never how it was decided (what
-  was tried, which alternatives lost). That belongs in commit messages.
+- Document current behavior in usage guides. Keep target behavior and open
+  decisions clearly labeled in Architecture. Put the history of a decision
+  and discarded alternatives in commit messages.
 - Record every step a clean machine needs in docs/02-get-started/, with
   details in the topic's page.
 
@@ -310,6 +328,32 @@ back (Zed: plain JSON, no comments).
   simple (one quoted value per line).
 - Test it with `sh install.sh --dry-run`, and `HOME=$(mktemp -d)` to simulate
   a clean machine.
+
+## Definition of Done
+
+Review this checklist for every PR. Apply all relevant items and explain
+any exceptions in the PR.
+
+- [ ] Meet all acceptance criteria and stay within the agreed responsibility
+  boundary.
+- [ ] Automate coverage of new or changed behavior where practical. For a
+  reproducible bug, show the regression test failing before the fix and
+  passing afterward.
+- [ ] Where applicable, verify that a second apply makes no persistent
+  writes, triggers no restarts and requests no unnecessary authorization.
+  Verify that unmanaged content survives both runs.
+- [ ] Review documentation in every PR. Update affected guidance in the
+  same PR and identify the files changed or explain why the existing
+  guidance is still accurate.
+  - Keep `README.md` current for product, setup and structure changes.
+  - Update the relevant `docs/**/*.mdx` pages for behavior, examples and
+    troubleshooting.
+  - Update `AGENTS.md` for contributor rules and `skills/dot/SKILL.md` for
+    changes to commands or instructions for agents using dot.
+  - Update command help and setting comments when their behavior changes.
+- [ ] Run the applicable checks below and confirm CI passes. Report what
+  was automated, what you verified on a real Mac and what remains
+  unverified. A simulation cannot establish what happened at login.
 
 ## Verify
 

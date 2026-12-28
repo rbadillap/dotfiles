@@ -3,8 +3,11 @@ title: Agents
 description: What a coding agent may run on its own, what waits for you, the dot skill for agents in other projects, and Claude Code hooks.
 ---
 
-dot is built to be used by coding agents as well as people. The repo's
-`AGENTS.md` tells an agent the rules; these are the ones that matter to you.
+Agents can inspect your setup and use today's project commands. When an
+agent proposes extending dot, the repo's `AGENTS.md` gives it the review
+questions and checklist. [Architecture](../05-extend/05-architecture.mdx)
+explains which responsibilities belong in dot. The instructions below
+apply to the current commands and shims.
 
 ## What an agent may do on its own
 
@@ -26,31 +29,32 @@ dot is built to be used by coding agents as well as people. The repo's
 ## Touch ID
 
 Commands that reach an account through 1Password (`gh`, `vercel`,
-`dot auth status`, `dot fork`, `dot secret`, `dot conf`) ask you to authorize
-the app the agent runs in, such as a terminal or the Claude app. The approval
-covers that app for a while, not one command, so agents batch those commands
-into one shell call instead of counting on a prompt per call;
+`dot auth status`, `dot fork`, `dot secret`, `dot conf`) can ask you to
+authorize the app the agent runs in, such as a terminal or the Claude app.
+Approval can cover that app for a while, so agents batch those commands
+into one shell call.
 [Accounts](../04-your-projects/03-accounts/index.mdx) compares what each login
 costs.
 
-Agents and their scripts run `gh` and `vercel` as those tools' docs say.
-The shims from `op shim` come first on PATH and run them through 1Password's
-shell plugin, so any process gets the token, only for that command; the zsh
-functions 1Password generates would only reach an interactive shell. A token
-in the environment that 1Password didn't set, such as one a cloned repo's
-`.env` loads, is ignored with a message, so a repo can't change who `gh` acts
-as; and `gh auth login` or `vercel login` answers
-that the login lives in 1Password.
+Agents and scripts invoke `gh` and `vercel` normally. The shims from
+`op shim` come first on PATH. With the 1Password shell plugins set up,
+the shims use them by default. They ignore a token supplied by a project's
+`.env` and tell you why. Running `gh auth login` or `vercel login` tells
+you the login lives in 1Password.
 
-With an agent token set up ([GitHub](../04-your-projects/03-accounts/github.mdx)),
-an agent's `gh` gets a token limited to the repos it works on, one per
-GitHub owner, picked by the repo the command targets. It never gets yours,
-unless you set an owner to `personal`: then each of the agent's calls for
-that owner uses your token and asks for your approval.
-A 1Password service account that can only read the Agents vault fetches it,
-so the agent's calls ask you nothing; if that fails, the command fails.
-`vercel`, which has no agent token, fails for agents and works only from
-your terminal.
+With [agent tokens](../04-your-projects/03-accounts/github.mdx) configured,
+the GitHub shim uses the target repo to select the owner's mapping or the
+configured default.
+
+- **Scoped token.** A 1Password service account with read access only to
+  the Agents vault supplies the token through `op run` without prompting
+  you. If retrieval fails, the command fails. An inaccessible Keychain
+  lookup alone can't tell you whether the credential is missing.
+- **Explicit `personal` mapping.** Calls for that owner use your token
+  through the shell plugin and require your approval.
+
+In this setup `vercel` has no agent token, so it fails for agents and
+works from your terminal.
 
 An agent never puts a token in its own shell, because its output is kept on
 disk. A project's secrets reach it through the project's `.env.schema`
