@@ -5,9 +5,7 @@ system_hostname() {
   case $1 in
     ''|-*|*[!A-Za-z0-9-]*) fail "system hostname: use letters, digits and hyphens, got '$1'"; return ;;
   esac
-  scutil_name ComputerName "$1"
-  scutil_name HostName "$1"
-  scutil_name LocalHostName "$1"
+  scutil_name "$1"
 }
 
 # system font-smoothing <on|off>   on is macOS's default; off draws thinner text, sharpest on Retina

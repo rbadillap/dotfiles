@@ -10,6 +10,13 @@ deny() {
 case $0 in "$HOME/guards/"*) deny "$@" ;; esac
 case "$tool $*" in
   'ssh-add -L') echo 'ssh-ed25519 TESTPUBLIC fixture' ;;
+  'scutil --get ComputerName') echo old ;;
+  'scutil --get HostName')
+    if [ -f "$HOME/absent" ]; then exit 1; fi
+    echo PRIVATE_FIXTURE >&2; exit 2 ;;
+  'sudo scutil --set '*) echo "$*" >> "$HOME/effects" ;;
+  'plutil -extract System.System xml1 -o - /Library/Preferences/SystemConfiguration/preferences.plist')
+    echo '<plist><dict/></plist>' ;;
   'scutil --get LocalHostName') echo 'test-mac' ;;
   'curl -fsS https://github.com/example.keys')
     if [ -f "$HOME/authentication" ]; then echo 'ssh-ed25519 TESTPUBLIC'; fi ;;
@@ -50,7 +57,20 @@ case "$tool $*" in
   'defaults read com.apple.WindowManager EnableTopTilingByEdgeDrag'|\
   'defaults read com.apple.WindowManager EnableTilingOptionAccelerator') echo 0 ;;
   'defaults read com.apple.dock autohide') cat "$HOME/autohide" ;;
-  'defaults read com.apple.dock autohide-delay') echo 1000 ;;
+  'defaults read com.apple.dock autohide-delay')
+    if [ -f "$HOME/denied" ]; then echo PRIVATE_FIXTURE >&2; exit 1; fi
+    echo 1000 ;;
+  'defaults export com.apple.dock -') echo PRIVATE_FIXTURE >&2; exit 1 ;;
+  'defaults -currentHost read NSGlobalDomain AppleFontSmoothing')
+    if [ -f "$HOME/font" ]; then cat "$HOME/font"; else exit 1; fi ;;
+  'defaults -currentHost export NSGlobalDomain -')
+    if [ -f "$HOME/denied" ]; then echo '<plist><dict><key>AppleFontSmoothing</key><integer>0</integer></dict></plist>'
+    else echo '<plist><dict/></plist>'; fi ;;
+  'plutil -convert xml1 -o - -') cat ;;
+  'defaults -currentHost write NSGlobalDomain AppleFontSmoothing -int 0')
+    echo write >> "$HOME/effects"; echo 0 > "$HOME/font" ;;
+  'defaults -currentHost delete NSGlobalDomain AppleFontSmoothing')
+    echo delete >> "$HOME/effects"; rm "$HOME/font" ;;
   'defaults write com.apple.dock autohide -bool true')
     echo "$tool $*" >> "$HOME/effects"
     echo 1 > "$HOME/autohide" ;;
