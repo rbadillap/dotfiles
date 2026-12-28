@@ -4,7 +4,7 @@ Use a Mac with mise and the system shells and utilities. From a fresh checkout,
 install the development tools once, then run the offline suite from the root.
 
 ```sh
-mise install bats@1.14.0 shellcheck@0.11.0 lua@5.4.7
+mise install bats@1.14.0 shellcheck@0.11.0
 ./tests/run
 ./tests/run 'Dock|block'
 ./tests/lint
@@ -15,13 +15,6 @@ The optional argument is a regular expression over test names. A missing tool,
 empty selection or failed test returns a nonzero status. To reproduce a PR
 failure, check out its commit, run the failing test by name, then run the full
 suite twice. Check `git status --short` before and after.
-
-The Hammerspoon cases use Lua 5.4.7 to load the actual linked modules with
-a [fake Hammerspoon API](fixtures/hammerspoon.lua). Only the staged
-dispatcher sees the fake application bundle. The fixtures simulate process
-state and file events. They cannot verify macOS registration or delivery of
-real events. Follow [Windows](../docs/03-your-mac/03-windows.mdx) for the
-separate login and restart checks after deployment.
 
 ## Add a regression
 

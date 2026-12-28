@@ -20,77 +20,46 @@ comes from `config/apps.conf`, and the shortcuts live in
 
 With shift, the three columns fill the screen side by side (30/50/20).
 
-Before the first apply, note whether Hammerspoon is running, how it started
-and whether it's listed under *System Settings → General → Login Items &
-Extensions → Open at Login*. If it's missing from Applications, run
-`dot apply apps` first.
-
 ```sh
 dot apply windows
 ```
 
 This links Hammerspoon's config into `~/.hammerspoon/`, writes the
 shortcuts to `~/.hammerspoon/tiles`, turns off macOS's own edge tiling
-(`windows native-tiling false`) and sets up login.
+(`windows native-tiling false`) and opens Hammerspoon if it is closed, even
+when the files already match. If the app was already running, choose
+**Reload Config** from its menu after changing the shortcuts or updating
+the linked Lua files. You only need to do this once per change.
 
 `⌘⌥←` and `⌘⌥→` switch tabs in Chrome, Dia and Zed; Hammerspoon takes them
 first.
 
-## Start at login
-
-```text
-hammerspoon config linked
-hammerspoon launch-at-login true
-```
-
-With `true`, `dot apply windows` opens a stopped app once after updating
-the files, even if they already matched. A running app reloads changed
-configuration once. A login change alone needs no reload. Quitting leaves
-the app closed until you open it, apply startup again or log back in.
-
-With `false`, apply disables Hammerspoon's own **Launch on Login** setting
-and leaves the app running. If it's closed, apply stops with a reminder.
-Open Hammerspoon, uncheck **Launch on Login** in its preferences and retry.
-Omit the line to manage login yourself. Applying a shortcut alone leaves
-login alone too.
-
-## Verify the first login
+## Once per Mac
 
 Hammerspoon needs **Accessibility** permission to move windows. Grant it
 when it asks, or in *System Settings → Privacy & Security → Accessibility*;
 macOS doesn't let scripts grant it. If you grant it after Hammerspoon
 started, choose *Reload Config* from its menu bar icon.
 
-Run `dot check windows` to compare the files and see whether Hammerspoon is
-running. Check never opens the app or asks it to read the preference.
-**Launch on Login unknown** means you need to inspect **Open at Login**,
-even when check exits 0. Confirm Hammerspoon appears once. Apply reports
-what Hammerspoon reads back. The app can report false when it cannot read
-an entry, and a running process alone tells you nothing about shortcuts.
+## Start at login
 
-Save your work, quit Hammerspoon and turn off reopening windows when
-logging back in. Sign out and back in. Before opening a terminal or starting
-Hammerspoon yourself, try all six shortcuts above on a movable window.
-Repeat after a restart with window restoration off. Record the two results
-separately.
+When Hammerspoon loads `init.lua`, it checks [Launch on Login](https://www.hammerspoon.org/docs/hs.html#autoLaunch)
+and enables it if needed. If Hammerspoon was already open when you first
+updated, choose **Reload Config** once. Quitting the app leaves it closed
+until you open it, apply the window setup or log in again.
 
-## Troubleshoot and undo
+`dot check windows` checks the files and tiling settings. It leaves the app
+alone. Verify one Hammerspoon entry in *System Settings → General → Login
+Items & Extensions → Open at Login*. If it is missing, check the Hammerspoon
+console for errors and confirm the app is installed in Applications.
 
-- If Hammerspoon was already open during the first upgrade, its old Lua
-  session may have no startup module yet. On timeout (about ten seconds),
-  choose *Reload Config*, check the Hammerspoon Console and retry
-  `dot apply windows` from your graphical session.
-- If verification fails, compare Hammerspoon's preference with **Open at
-  Login** before retrying. If they disagree, resolve the entry manually.
-  A failed apply may have already opened the app or changed files.
-- If an interrupted apply left `~/.hammerspoon/.dot-startup`, make sure
-  no apply is running and move that directory aside before retrying.
-- To undo startup, restore the original preference while Hammerspoon is
-  open. For example, if it was off, run
-  `dot apply hammerspoon launch-at-login false`. Leave an existing working
-  registration in place. Check **Open at Login** again, omit the declaration
-  for future applies and quit the app if it was previously closed. Keep
-  the shortcut files and other login items intact.
+Turn off reopening windows for the test. Sign out and back in, then try
+all six shortcuts on a movable window before opening Hammerspoon or a
+terminal. Restart and repeat the test separately.
+
+To opt out, remove the `hs.autoLaunch` block from your fork's `init.lua`
+and load that version before disabling **Launch on Login** in Hammerspoon.
+Otherwise the next reload enables it again.
 
 ## Change a shortcut or a size
 
@@ -110,14 +79,5 @@ block there by hand.
 ## What runs in Hammerspoon
 
 Hammerspoon can control any app and runs whatever Lua its config holds, so
-it only does what can't be declared another way. Its config lives in
-`config/home/.hammerspoon/`: `init.lua` loads one file per automation
-(`windows.lua` for tiling and `startup.lua` for login). Review changes there
-like code.
-
-During apply, `startup.lua` handles a short-lived request in
-`~/.hammerspoon/.dot-startup/` on load or through a file watcher. It compares
-[hs.autoLaunch()](https://www.hammerspoon.org/docs/hs.html#autoLaunch)
-before writing and reads it again after a change. The request expires and
-dot removes it. No shell command runs at login. The module needs neither
-`hs.ipc` nor AppleScript access.
+review changes in `config/home/.hammerspoon/` like code. The entry point
+`init.lua` sets the login preference and loads `windows.lua` for tiling.

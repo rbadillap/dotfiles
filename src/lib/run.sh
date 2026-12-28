@@ -103,7 +103,7 @@ run() {
   else
     run_setting "$@"
   fi
-  hs_finish
+  hs_start
   report
 }
 
