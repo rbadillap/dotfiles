@@ -11,16 +11,19 @@ setup() {
   cd "$tests/.." || return 1
   for file in bin src src/{commands,lib,settings} tests tests/{fixtures,mocks} \
               bin/dot src/commands/dot-{check,apply,help,__complete} src/lib/{conf,defaults,file,hammerspoon,keys,link,live,output,run}.sh \
-              src/lib/op.sh src/settings/{dock,hammerspoon,mise,op,windows}.sh tests/fixtures/* tests/mocks/system \
+              src/lib/{op,gh,ssh}.sh src/settings/{dock,gh,github,hammerspoon,mise,op,windows}.sh tests/fixtures/* tests/mocks/system \
               config config/shell config/shell/op.zsh config/shell/isolated config/shell/isolated/op.zsh \
               config/windows.conf config/home config/home/.hammerspoon config/home/.hammerspoon/*.lua; do
     if [[ -L "$file" ]]; then echo "Refusing symlink: $file"; return 1; fi
   done
   cp src/commands/dot-{check,apply,help,__complete} "$REPO/src/commands"
   cp src/lib/{conf,defaults,file,hammerspoon,keys,link,live,output,run}.sh "$REPO/src/lib"
-  cp src/settings/{dock,hammerspoon,mise,windows}.sh "$FIXTURES/example.sh" "$REPO/src/settings"
-  # Keep Keychain and secret helpers behind guards even in the staged copy.
-  sed 's|/usr/bin/security |security |g' src/settings/op.sh > "$REPO/src/settings/op.sh"
+  cp src/settings/{dock,gh,github,hammerspoon,mise,op,windows}.sh "$FIXTURES/example.sh" "$REPO/src/settings"
+  cp src/settings/op.sh "$REPO/src/settings"
+  cp src/lib/ssh.sh "$REPO/src/lib"
+  # Simulate a terminal in explicit fixture cases. Keep agent detection intact.
+  # shellcheck disable=SC2016
+  sed 's|\[ -t 0 \]|[ -f "$HOME/terminal" ]|; s|\[ -t 2 \]|false|' src/lib/gh.sh > "$REPO/src/lib/gh.sh"
   sed 's|/usr/bin/jq |jq |g' src/lib/op.sh > "$REPO/src/lib/op.sh"
   cp "$FIXTURES/settings.toml" "$REPO/dot.toml"
   cp "$FIXTURES/dock.conf" "$REPO/config"

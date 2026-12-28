@@ -21,7 +21,7 @@ sh -c "$(curl -fsSL https://raw.githubusercontent.com/rbadillap/dotfiles/main/in
 To adapt this personal setup, [install from your fork](docs/02-get-started/01-install.mdx).
 Start with [the docs](docs/index.mdx) to see how it works. The
 [shell guide](docs/03-your-mac/04-shell-and-terminal.mdx#check-1password-shell-plugins)
-covers the interactive Vercel plugin, the GitHub shim and isolated verification.
+covers the interactive Vercel and GitHub plugins and isolated verification.
 See [Accounts](docs/04-your-projects/03-accounts/index.mdx#check-a-login)
 to check an individual login.
 

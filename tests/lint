@@ -2,7 +2,7 @@
 # Parse each file separately. sh -n file1 file2 would only parse file1.
 set -eu
 cd "$(dirname "$0")/.."
-set -- bin/dot install.sh src/commands/* src/lib/*.sh src/settings/*.sh src/shims/* \
+set -- bin/dot install.sh src/commands/* src/lib/*.sh src/settings/*.sh \
   tests/run tests/lint tests/mocks/* tests/fixtures/*.sh
 for file do /bin/sh -n "$file"; done
 for file in config/shell/*.zsh config/shell/isolated/*.zsh; do /bin/zsh -fn "$file"; done

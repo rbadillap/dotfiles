@@ -9,6 +9,21 @@ deny() {
 }
 case $0 in "$HOME/guards/"*) deny "$@" ;; esac
 case "$tool $*" in
+  'ssh-add -L') echo 'ssh-ed25519 TESTPUBLIC fixture' ;;
+  'scutil --get LocalHostName') echo 'test-mac' ;;
+  'curl -fsS https://github.com/example.keys')
+    if [ -f "$HOME/authentication" ]; then echo 'ssh-ed25519 TESTPUBLIC'; fi ;;
+  'curl -fsS https://api.github.com/users/example/ssh_signing_keys')
+    if [ -f "$HOME/signing" ]; then echo 'ssh-ed25519 TESTPUBLIC'; fi ;;
+  'op plugin run -- gh ssh-key add '*)
+    [ ! -f "$HOME/refuse" ] || exit 1
+    [ "$(cat "$7")" = 'ssh-ed25519 TESTPUBLIC' ] || deny "$@"
+    case $9 in authentication|signing) : > "$HOME/$9" ;; *) deny "$@" ;; esac
+    echo "register $9" >> "$HOME/effects" ;;
+  'op plugin run -- gh extension install example/gh-tool')
+    [ ! -f "$HOME/refuse" ] || exit 1
+    mkdir -p "$HOME/.local/share/gh/extensions/gh-tool"
+    echo 'install extension' >> "$HOME/effects" ;;
   'id -u') echo 501 ;;
   'pgrep -x -u 501 Hammerspoon')
     case $(cat "$HOME/process") in

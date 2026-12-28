@@ -40,5 +40,3 @@ src/lib/varlock.sh SC2034 1
 src/settings/aws.sh SC2015 1
 src/settings/git.sh SC2015 1
 src/settings/mise.sh SC2034 1
-src/settings/op.sh SC2088 1
-src/shims/op-plugin SC2163 1

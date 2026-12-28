@@ -79,15 +79,14 @@ gh repo view
 vercel whoami" ]
 }
 
-@test "isolated Zsh refuses the GitHub shim and requires both plugins" {
+@test "isolated Zsh refuses a legacy shim and requires both plugins" {
   plugin_files
   local shims="$HOME/.local/share/dotfiles/shims"
   mkdir -p "$shims"
   ln -s "$HOME/system" "$shims/gh"
   # shellcheck disable=SC2016
   run isolated /bin/zsh -dfi +m -c '
-    export CODEX_SANDBOX=1
-    source "$1/op.zsh"
+    path=("$HOME/.local/share/dotfiles/shims" $path)
     [[ $(whence -p gh) = "$HOME/.local/share/dotfiles/shims/gh" ]] || exit 2
     source "$1/isolated/op.zsh"
   ' zsh "$REPO/config/shell"
@@ -131,28 +130,7 @@ vercel whoami" ]
   [ ! -s "$HOME/calls" ]
 }
 
-@test "interactive Vercel uses the official plugin once and keeps gh on PATH" {
-  plugin_files
-  local shims="$HOME/.local/share/dotfiles/shims"
-  mkdir -p "$shims"
-  ln -s "$HOME/system" "$shims/gh"
-  cat > "$HOME/.config/op/plugins.sh" <<'SCRIPT'
-echo loaded >> "$HOME/calls"
-gh() { exit 78; }
-vercel() { return 73; }
-SCRIPT
-  # shellcheck disable=SC2016
-  run isolated /bin/zsh -dfi +m -c '
-    source "$1" && source "$1" || exit 1
-    [[ $(whence -p gh) == "$HOME/.local/share/dotfiles/shims/gh" ]] || exit 2
-    (( ! $+functions[gh] && ! $+aliases[gh] && $+functions[vercel] )) || exit 3
-    vercel whoami
-  ' zsh "$REPO/config/shell/op.zsh"
-  [ "$status" -eq 73 ]
-  [ "$(cat "$HOME/calls")" = loaded ]
-}
-
-@test "scripts and agent shells never source personal Vercel access" {
+@test "scripts and agent shells never source personal plugins" {
   plugin_files
   local marker
   for marker in CODEX_SANDBOX CLAUDECODE CURSOR_AGENT AI_AGENT; do
@@ -194,4 +172,45 @@ SCRIPT
   ' zsh "$REPO/config/shell/op.zsh"
   [ "$status" -eq 0 ]
   guard
+}
+
+@test "GitHub migration leaves agent data in place and removes only the managed link" {
+  plugin_files
+  local base="$HOME/.local/share/dotfiles"
+  mkdir -p "$base/shims" "$base/agent-tokens"
+  echo fixture > "$base/agent-tokens/gh"
+  ln -s "$base/live/src/shims/op-plugin" "$base/shims/gh"
+  dot_result 1 "legacy" "" check op plugin gh
+  [ -L "$base/shims/gh" ]
+  dot_result 0 "legacy" "" apply op plugin gh
+  [ ! -L "$base/shims/gh" ]
+  dot_result 0 "✓ op plugin gh" "" apply op plugin gh
+  [ "$(cat "$base/agent-tokens/gh")" = fixture ]
+  ln -s "$HOME/custom" "$base/shims/gh"
+  dot_result 1 "unmanaged" "" apply op plugin gh
+  [ "$(readlink "$base/shims/gh")" = "$HOME/custom" ]
+  dot_result 1 "unknown setting" "" check op shim gh
+  dot_result 1 "unknown setting" "" check op agent-token gh example
+  [ ! -s "$HOME/calls" ]
+}
+
+@test "GitHub and Vercel use the same interactive plugin file without adding a shim directory" {
+  plugin_files
+  mkdir -p "$HOME/.local/share/dotfiles/shims"
+  cat > "$HOME/.config/op/plugins.sh" <<'SCRIPT'
+echo loaded >> "$HOME/calls"
+gh() { return 72; }
+vercel() { return 73; }
+SCRIPT
+  # shellcheck disable=SC2016
+  run isolated /bin/zsh -dfi +m -c '
+    source "$1" && source "$1" || exit 1
+    [[ $PATH != *dotfiles/shims* ]] || exit 2
+    (( $+functions[gh] && $+functions[vercel] )) || exit 3
+    gh repo view
+    [[ $? == 72 ]] || exit 4
+    vercel whoami
+  ' zsh "$REPO/config/shell/op.zsh"
+  [ "$status" -eq 73 ]
+  [ "$(cat "$HOME/calls")" = loaded ]
 }
