@@ -50,6 +50,10 @@ resources. The staging scan catches common absolute paths. It cannot sandbox
 arbitrary shell code. Never run a real privileged, network, account, GUI or
 service command in a test.
 
+[Update tests](integration/update.bats) enable real Git for a disposable
+clone and bare origin. Only local file transport is allowed. The final check
+records the checkout it ran from instead of probing the machine.
+
 Add the tool to the guard list and support only the necessary arguments in
 [the substitute](mocks/system). Enable it with `mock tool` in that case. Record
 calls in `$HOME/calls` and mutations in `$HOME/effects` for each invocation.
@@ -91,8 +95,7 @@ as findings are fixed. Review changed lines even when counts match.
   terminal input to sudo and tildes in messages or configuration.
 - SC1087 is a regex character class after a variable in `dot-secret-attach`.
   SC2012, SC2035, SC2046, SC2086 and SC2295 flag filename handling, splitting
-  and patterns. Keep those existing sites visible for separate review,
-  especially the path list in `dot-update`.
+  and patterns. Keep those existing sites visible for separate review.
 
 ## Opt-in checks on a real Mac
 

@@ -51,7 +51,10 @@ changing access, migrating credentials or removing an integration.
   edit them in place (e.g. Zed's settings, `mise use -g`): the change lands
   in the live copy and `dot check` names the file. Treat it as the user's
   change: never revert it without asking; it reaches the repo through a pull
-  request.
+  request. In `dot update`, only prepare tracked edits that already match
+  the incoming commit. Keep paths literal and change only the index for
+  those edits. Stop on uncertain reads, staged work or untracked files.
+  Never clear a Git lock or unstage unrelated work to recover.
 - 1Password items this repo creates or uses (not logins) are tagged
   `dotfiles`. For the repo's own items (the SSH key, the `dot.toml` backup)
   don't pass `--vault`: `op` defaults to the built-in personal vault,

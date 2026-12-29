@@ -10,15 +10,85 @@
 # show what the new version would change. It never applies anything: run dot
 # apply when you're ready.
 #
-# It leaves the live copy as it is when a file in it was changed (an app
-# writing its settings through a link, say) and main doesn't have that change
-# yet: bring it into the repo first. It also refuses when main doesn't build
-# on the live copy's commit (rewritten history).
+# An app edit (such as Zed settings) can stay in place if main already
+# has it. Otherwise bring it into the repo and merge it first. Staged or
+# untracked files, failed inspections and rewritten history stop the update.
+#
+# After an interruption, wait for Git to finish. Review status --short in
+# ~/.local/share/dotfiles/live. Only for a confirmed update entry, run
+# git restore --staged -- <path> there before retrying. Keep locks intact.
 #
 # EXIT CODES
 #   0  the live copy is at main, and dot check found nothing to change
 #   1  it couldn't update, or dot check found differences
 set -eu
+
+stop_update() {
+  echo "dot update: $1" >&2
+  echo "dot update: review git -C ~/.local/share/dotfiles/live status --short before retrying" >&2
+  exit 1
+}
+
+# Prepare or undo only the entries identified before checkout. Never copy
+# the working files into the index or write the index back to disk files.
+restore_entries() {
+  git --literal-pathspecs restore --staged --source="$1" \
+    --pathspec-from-file="$paths" --pathspec-file-nul
+}
+
+checkout_failed() {
+  if [ -n "$paths" ]; then
+    # Only undo entries that still match what we prepared at the old HEAD.
+    if [ "$(git rev-parse --verify HEAD)" != "$have" ] ||
+       ! xargs -0 git --literal-pathspecs diff --cached --quiet "$want" -- < "$paths" ||
+       ! restore_entries "$have"; then
+      stop_update "update interrupted. Leave locks alone and review staged paths before unstaging anything"
+    fi
+  fi
+  stop_update "couldn't move the live copy. Check for new edits or a Git lock"
+}
+
+# Keep the temporary path list local to this step, even when main execs check.
+advance_live() (
+  cd "$DOT_LIVE" || stop_update "live copy unverified"
+  have=$(git rev-parse --verify HEAD) || stop_update "live revision unverified"
+  branch=$(git rev-parse --abbrev-ref HEAD) || stop_update "live branch unverified"
+  [ "$branch" = HEAD ] || stop_update "the live copy must have a detached HEAD"
+  git merge-base --is-ancestor "$have" "$want" ||
+    stop_update "origin's main doesn't build on the live copy's commit or ancestry is unverified"
+  count=$(git rev-list --count "$have..$want") || stop_update "commit count unverified"
+
+  paths=
+  changes=$(git --no-optional-locks status --porcelain --untracked-files=all) ||
+    stop_update "live status unverified"
+  if [ -n "$changes" ]; then
+    git diff --cached --quiet "$have" -- || stop_update "staged changes or index unverified"
+    paths=$(mktemp) || stop_update "couldn't create a temporary path list"
+    trap 'rm -f "$paths"' EXIT
+    git ls-files --others --exclude-standard -z > "$paths" || stop_update "untracked files unverified"
+    [ ! -s "$paths" ] || stop_update "untracked files in the live copy"
+
+    # Never turn display names into shell words or Git patterns.
+    git diff --name-only -z --no-renames "$have" -- > "$paths" || stop_update "changed paths unverified"
+    [ -s "$paths" ] || stop_update "local edits unverified"
+    xargs -0 git --literal-pathspecs diff --quiet "$want" -- < "$paths" ||
+      stop_update "local edits differ from main or are unverified. Bring them into the repo first"
+    git diff --cached --quiet "$have" -- || stop_update "index changed or unverified"
+    restore_entries "$want" || stop_update "couldn't prepare matching changes in the index"
+  fi
+
+  if [ "$have" = "$want" ]; then
+    echo "dot update: the live copy is already at $short" >&2
+  else
+    git diff --quiet -- || checkout_failed
+    git checkout -q --detach --no-overwrite-ignore "$want" || checkout_failed
+    echo "dot update: moved the live copy to $short ($count new commit(s))" >&2
+  fi
+  changes=$(git --no-optional-locks status --porcelain --untracked-files=all) ||
+    stop_update "final live status unverified"
+  [ -z "$changes" ] && [ "$(git rev-parse --verify HEAD)" = "$want" ] ||
+    stop_update "live copy changed during update or revision unverified"
+)
 
 # All of it in a function, run on the last line: moving the live copy can
 # rewrite this file while it runs.
@@ -37,7 +107,7 @@ main() {
       echo "dot update: left the working copy as it is (local changes or commits); the live copy follows origin's main" >&2
   fi
 
-  if [ ! -e "$DOT_LIVE" ]; then
+  if [ ! -e "$DOT_LIVE" ] && [ ! -L "$DOT_LIVE" ]; then
     mkdir -p "$(dirname "$DOT_LIVE")"
     git -C "$repo" worktree add -q --detach "$DOT_LIVE" "$want" >&2
     # Personal values stay in the working copy (never committed); the live copy reads them through a link.
@@ -45,30 +115,7 @@ main() {
     echo "dot update: created the live copy at ~/.local/share/dotfiles/live, at $short" >&2
   else
     live_exists || { echo "dot update: ~/.local/share/dotfiles/live isn't a worktree of $repo; move it away, then retry" >&2; exit 1; }
-    # A file changed in the live copy (an app saving its settings) blocks the
-    # move, unless main already has that exact content: then nothing is lost.
-    if [ -n "$(live_changed)" ]; then
-      if [ -z "$(git -C "$DOT_LIVE" ls-files --others --exclude-standard)" ] &&
-         git -C "$DOT_LIVE" diff --quiet "$want" -- $(git -C "$DOT_LIVE" diff --name-only HEAD); then
-        git -C "$DOT_LIVE" checkout -q -- .
-      else
-        echo "dot update: files changed in the live copy: $(live_changed)" >&2
-        echo "dot update: an app may have saved its settings there. To keep the change, bring it into the repo" >&2
-        echo "dot update: (git -C ~/.local/share/dotfiles/live diff | git -C $repo apply), merge it, then dot update;" >&2
-        echo "dot update: to drop it: git -C ~/.local/share/dotfiles/live checkout -- <file>." >&2
-        exit 1
-      fi
-    fi
-    have=$(git -C "$DOT_LIVE" rev-parse HEAD)
-    if [ "$have" = "$want" ]; then
-      echo "dot update: the live copy is already at $short" >&2
-    else
-      git -C "$repo" merge-base --is-ancestor "$have" "$want" ||
-        { echo "dot update: origin's main doesn't build on the live copy's commit (rewritten history?); left it at $(git -C "$repo" rev-parse --short "$have")" >&2; exit 1; }
-      count=$(git -C "$repo" rev-list --count "$have..$want")
-      git -C "$DOT_LIVE" checkout -q --detach "$want"
-      echo "dot update: moved the live copy to $short ($count new commit(s))" >&2
-    fi
+    advance_live
   fi
   echo >&2
   exec "$DOT_LIVE/bin/dot" check
