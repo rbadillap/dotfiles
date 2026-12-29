@@ -31,9 +31,11 @@ The installer offers three ways:
   the default.
 - **`r`, restore from 1Password:** on a Mac after your first one, it installs
   1Password, waits while you sign in and turn on *Settings → Developer →
-  Integrate with 1Password CLI*, then downloads your backup (below).
+  Integrate with 1Password CLI*, then runs the cloned repo's
+  `bin/dot conf restore`. Cancelling or failing this step stops installation.
 - **`m`, by hand:** `cp dot.toml.example dot.toml`, then edit it.
 
+If you choose manual setup, rerun the installer after editing the file.
 Later, `dot conf edit` opens it in your editor.
 
 ## How config/ uses it
@@ -81,7 +83,24 @@ backup, since its `dot.toml` could be the installer's defaults: restore
 first, or use `dot conf backup --force`. `dot conf restore` likewise keeps a
 `dot.toml` that differs from the backup unless you pass `--force`, and then
 saves the old one as `dot.toml.before-restore.<date>`, a new file each time.
-Neither accepts a file dot can't read.
+Restoring from the live copy keeps its link to the working copy.
+
+Restore checks the downloaded syntax and checksum before replacing anything.
+A missing, empty or invalid document or a failed checksum leaves the previous
+file and local record intact. Check the document, CLI access and `shasum`
+before retrying. Review your personal values separately with `dot doctor`.
+
+If the file was restored but saving the record failed, fix permissions on
+the state directory. From your clone run the following commands.
+
+```sh
+bin/dot conf restore
+bin/dot check
+```
+
+Leave off `--force`. When the files match, restore can repair the record
+without replacing `dot.toml`. Look for a check mark next to `dot.toml backup`
+even if other settings still differ. Then rerun the installer if needed.
 
 ### If the backup cannot be verified
 

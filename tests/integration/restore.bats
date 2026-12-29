@@ -21,7 +21,7 @@ restore_fixture() {
   run isolated "$REPO/bin/dot" conf restore --force
   cmp previous "$record"
   cmp "$FIXTURES/settings.toml" "$conf"
-  [[ "$status" == 1 && "$output" == *checksum* && "$output" != *PRIVATE_FIXTURE* ]]
+  [[ "$status" == 1 && "$output" == *checksum* && "$output" != *PRIVATE_FIXTURE* ]] || return 1
   rm "$HOME/bad-hash"
   for hash in '' 'PRIVATE_FIXTURE' "$(cat previous) extra"; do
     echo "$hash" > "$HOME/hash-output"
@@ -64,7 +64,7 @@ restore_fixture() {
   dot_result 0 "✓ dot.toml backup" "" check
   touch -t 200101010000 "$conf" "$record" stamp
   dot_result 0 "already matches" "" conf restore
-  [[ ! "$conf" -nt stamp && ! "$record" -nt stamp ]]
+  [[ ! "$conf" -nt stamp && ! "$record" -nt stamp ]] || return 1
   echo 'other = "edit"' >> "$conf"
   dot_result 1 "changed since" "" check
 }
@@ -79,4 +79,29 @@ restore_fixture() {
   ln -s "$HOME/original" "$record"
   dot_result 1 "record" "" conf restore
   [[ -L "$record" ]]
+}
+
+@test "restore retries a failed record replacement without replacing the configuration again" {
+  restore_fixture
+  rm "$HOME/bin/mv"
+  cat > "$HOME/bin/mv" <<'MV'
+#!/bin/sh
+case $3 in *.sha256) exit 1 ;; esac
+exec /bin/mv "$@"
+MV
+  chmod +x "$HOME/bin/mv"
+  dot_result 1 "retry dot conf restore without --force" "" conf restore --force
+  cmp "$HOME/document" "$conf"
+  cmp previous "$record"
+  saved=("$conf".before-restore.*)
+  cmp "$FIXTURES/settings.toml" "${saved[0]}"
+  dot_result 1 "changed since" "" check
+  rm "$HOME/bin/mv"
+  ln -s /bin/mv "$HOME/bin/mv"
+  touch -t 200101010000 "$conf" stamp
+  dot_result 0 "already matches" "" conf restore
+  [[ ! "$conf" -nt stamp ]]
+  dot_result 0 "✓ dot.toml backup" "" check
+  saved=("$conf".before-restore.*)
+  [[ "${#saved[@]}" == 1 ]]
 }

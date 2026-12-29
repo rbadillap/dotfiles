@@ -73,6 +73,15 @@ locks and staged work intact. For an interrupted update, confirm the
 affected paths with the user before unstaging anything. See
 `$DOT_ROOT/docs/02-get-started/05-stay-up-to-date.mdx` for recovery.
 
+## Installation and recovery
+
+After approval, use `sh install.sh --yes --no-apply` to stop for review.
+This can install prerequisites and clone the repo. Missing personal values
+stop setup until the human provides them. A cancelled restore stops setup.
+If the file was restored but saving its local record failed, check state
+directory access and retry the approved restore without `--force`. Verify
+the backup line in `dot check`. Keep the previous copy and the live link.
+
 ## Inconclusive checks
 
 A `?` on a required setting means dot could not verify it. Check the

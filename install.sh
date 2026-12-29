@@ -313,9 +313,12 @@ hand_over() {
   # update makes the live copy (~/.local/share/dotfiles/live) at origin's
   # main, which ~/.zshrc and the links into ~ run, then runs dot check.
   step "Checking this Mac against config/"
-  if bin/dot update; then
+  # Only a completed check can offer apply. A failed fetch can also exit 1.
+  if DOT_INSTALL_CHECK=1 bin/dot update; then
     info "Nothing to change."
     return 0
+  elif [ "$?" != 3 ]; then
+    abort "Could not finish dot update and check. Nothing was applied."
   fi
   if [ "$no_apply" = 1 ]; then
     info "Stopped before applying (--no-apply). Review the above, then run bin/dot apply."

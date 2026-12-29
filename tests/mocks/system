@@ -9,6 +9,7 @@ deny() {
 }
 case $0 in "$HOME/guards/"*) deny "$@" ;; esac
 case "$tool $*" in
+  'sudo -n -v') exit 1 ;;
   'brew shellenv'|'stty -g'|'stty -icanon -echo min 1 time 0'|'stty ') : ;;
   'brew install --quiet --cask --adopt 1password 1password-cli'|'open -a 1Password') : ;;
   'dd bs=1 count=1')

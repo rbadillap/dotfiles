@@ -100,6 +100,9 @@ report() {
     elif [ "$DOT_MODE" = check ]; then
       echo; echo "Differences found. Run 'dot apply' to fix them."
     fi
+    # Private handoff to install.sh. Distinguish a completed report with
+    # findings from an early update failure. Ordinary checks still exit 1.
+    if [ "$DOT_MODE" = check ] && [ "${DOT_INSTALL_CHECK:-}" = 1 ]; then exit 3; fi
     exit 1
   fi
 }

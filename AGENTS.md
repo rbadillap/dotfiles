@@ -343,18 +343,23 @@ back (Zed: plain JSON, no comments).
   already done.
 - All code lives in functions, and `main "$@"` stays the last line, so a
   truncated download never runs.
-- Agents run it without a terminal: `sh install.sh --yes --no-apply` installs
-  and stops after `bin/dot check`, so the human can review before applying.
+- Agents run `sh install.sh --yes --no-apply` without a terminal. Missing
+  personal values stop setup after cloning. With values, stop after check.
+  Only a completed check can offer apply. The installer sets
+  `DOT_INSTALL_CHECK=1` for update so a report with findings returns 3.
+  Ordinary check and update exit codes stay unchanged.
   With no flags and no terminal it stops before changing anything. Installing
   Homebrew needs sudo; if sudo needs a password, it stops and asks the human
   to run it.
-- Restoring dot.toml writes the same record as `op_document`
-  (`~/.local/state/dotfiles/dotfiles-dot-toml.sha256`); keep the two in sync.
+- After cloning, delegate restoration to `bin/dot conf restore`. Keep the
+  checksum and record writer shared with backup. Stop on a failed restore
+  and keep the wizard an explicit choice.
 - The wizard copies `dot.toml.example`, asking for each uncommented
   `key = "value"`; it can't use `src/lib/conf.sh`, so keep the example
   simple (one quoted value per line).
-- Test it with `sh install.sh --dry-run`, and `HOME=$(mktemp -d)` to simulate
-  a clean machine.
+- Use `sh install.sh --dry-run` and `./tests/run '^installer|^restore'`.
+  A temporary HOME alone still exposes host tools. Reserve real installs
+  for a disposable Mac or VM as described in tests/README.md.
 
 ## Definition of Done
 
