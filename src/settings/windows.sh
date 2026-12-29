@@ -4,7 +4,7 @@
 # edge (sides, top, or anywhere while holding Option). Off when Hammerspoon does
 # the tiling, so the two don't compete.
 windows_native_tiling() {
-  default com.apple.WindowManager EnableTilingByEdgeDrag -bool "$1"
-  default com.apple.WindowManager EnableTopTilingByEdgeDrag -bool "$1"
-  default com.apple.WindowManager EnableTilingOptionAccelerator -bool "$1"
+  default com.apple.WindowManager EnableTilingByEdgeDrag -bool "$1" \
+    com.apple.WindowManager EnableTopTilingByEdgeDrag -bool "$1" \
+    com.apple.WindowManager EnableTilingOptionAccelerator -bool "$1"
 }

@@ -53,37 +53,82 @@ op_record() {
   printf '%s/%s.sha256' "$DOT_STATE" "$(printf %s "$1" | tr -cs 'A-Za-z0-9\n' - | sed 's/-*$//')"
 }
 
-# op_backup_state <title> <file>: prints "same", "changed" (since the last
-# backup from this Mac) or "never". Reads only the local record: no Touch ID.
+# Inspect only local state. Keep the checksum for a successful upload so
+# a later edit of dot.toml cannot accidentally be recorded as backed up.
 op_backup_state() {
-  have=$(cat "$(op_record "$1")" 2>/dev/null) || { echo never; return; }
-  if [ "$have" = "$(shasum -a 256 "$2" | cut -d' ' -f1)" ]; then echo same; else echo changed; fi
+  backup_record=$(op_record "$1") || return 1
+  digest=$(shasum -a 256 < "$2" 2>/dev/null) || return 1
+  backup_hash=${digest%% *}
+  case $backup_hash in *[!a-f0-9]*) return 1 ;; esac
+  [ "${#backup_hash}" = 64 ] || return 1
+  if file_absent "$backup_record"; then
+    backup_state=never
+    return 0
+  fi
+  [ -f "$backup_record" ] && [ ! -L "$backup_record" ] || return 1
+  previous=$(cat "$backup_record" 2>/dev/null) || return 1
+  case $previous in *[!a-f0-9]*) return 1 ;; esac
+  [ "${#previous}" = 64 ] || return 1
+  if [ "$previous" = "$backup_hash" ]; then backup_state=same; else backup_state=changed; fi
 }
 
-# op_document <title> <file>: <file> is backed up to 1Password as the Document
-# <title>, tagged "dotfiles", in the account's built-in personal vault.
-# A Mac that never backed up or restored doesn't overwrite an existing backup,
-# since its file may be wizard defaults, unless DOT_FORCE=1.
-op_document() {
-  [ -f "$2" ] || { fail "$2 doesn't exist"; return; }
-  state=$(op_backup_state "$1" "$2")
-  [ "$state" = same ] && return 0
+op_backup_unverified() {
+  unverified "dot.toml backup" "Could not verify the local backup record or checksum. Check access to dot.toml and the state directory." "backup"
+}
 
-  if [ "$DOT_MODE" = apply ]; then
-    if op document get "$1" >/dev/null 2>&1; then
-      if [ "$state" = never ] && [ "${DOT_FORCE:-0}" != 1 ]; then
-        fail "1Password already has \"$1\", and this Mac hasn't restored it. Restore it first (dot conf restore), or replace it with --force."
+# Only a complete list can establish absence. Never fetch document contents.
+# Reject malformed responses and duplicate or untagged matches, even with force.
+op_document_target() (
+  [ -z "${OP_SERVICE_ACCOUNT_TOKEN:-}${OP_CONNECT_HOST:-}${OP_CONNECT_TOKEN:-}" ] || exit 1
+  documents=$(op document list --format json 2>/dev/null) || exit 1
+  printf '%s\n' "$documents" | /usr/bin/jq -esr --arg title "$1" '
+    select(length == 1) | .[0] | select(type == "array")
+    | select(all(.[]; (.title | type == "string" and length > 0)
+                      and (.id | type == "string" and length > 0)))
+    | map(select(.title == $title))
+    | if length == 0 then "absent"
+      elif length == 1 then .[0]
+        | select(.tags | type == "array" and index("dotfiles") != null)
+        | .id | select(type == "string" and test("^[a-zA-Z0-9]+$"))
+        | "id:" + .
+      else empty end
+  ' 2>/dev/null
+)
+
+op_save_record() (
+  mkdir -p "$DOT_STATE" || exit 1
+  temp=$(mktemp "$DOT_STATE/backup.XXXXXXXX") || exit 1
+  trap 'rm -f "$temp"' EXIT
+  printf '%s\n' "$backup_hash" > "$temp" && mv -f "$temp" "$backup_record"
+)
+
+# Explicit dot conf backup only. Use the checked ID rather than resolving a
+# title a second time. --force only authorizes the first overwrite.
+op_document() {
+  op_backup_state "$1" "$2" || { op_backup_unverified; return; }
+  [ "$backup_state" != same ] || return 0
+  [ "$DOT_MODE" = apply ] || return 0
+
+  if ! target=$(op_document_target "$1"); then
+    unverified "dot.toml backup" "Could not verify the backup. Check 1Password access and look for duplicate or untagged documents." "backup"
+    return
+  fi
+  case $target in
+    absent)
+      op document create "$2" --title "$1" --tags dotfiles >/dev/null 2>&1 ||
+        { fail "1Password document creation failed"; return; } ;;
+    id:*)
+      if [ "$backup_state" = never ] && [ "${DOT_FORCE:-0}" != 1 ]; then
+        fail "1Password already has this backup. Restore it first (dot conf restore), or replace it with --force."
         return
       fi
-      op document edit "$1" "$2" --tags dotfiles >/dev/null || { fail "op document edit '$1' failed"; return; }
-    else
-      op document create "$2" --title "$1" --tags dotfiles >/dev/null || { fail "op document create '$1' failed"; return; }
-    fi
-    mkdir -p "$DOT_STATE"
-    shasum -a 256 "$2" | cut -d' ' -f1 > "$(op_record "$1")"
-    DOT_CHANGED=1
-  fi
-  if [ "$state" = changed ]; then from="changed since the last backup"; else from="not backed up from this Mac"; fi
+      op document edit "${target#id:}" "$2" >/dev/null 2>&1 ||
+        { fail "1Password document update failed"; return; } ;;
+    *) op_backup_unverified; return ;;
+  esac
+  op_save_record || { fail "Backup uploaded but the local record could not be saved. Check the state directory."; return; }
+  DOT_CHANGED=1
+  if [ "$backup_state" = changed ]; then from="changed since the last backup"; else from="not backed up from this Mac"; fi
   changed "1Password \"$1\"" "$from" "backed up"
 }
 

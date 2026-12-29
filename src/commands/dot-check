@@ -7,6 +7,9 @@
 # Shows every setting in config/ that differs from the Mac, without changing
 # anything, and never asks for a password or Touch ID.
 #
+# A question mark on a required setting means the read was inconclusive.
+# Check the reported prerequisite before applying changes.
+#
 # EXAMPLES
 #   # Everything in config/
 #   $ dot check

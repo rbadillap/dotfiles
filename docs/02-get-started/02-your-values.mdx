@@ -82,3 +82,23 @@ first, or use `dot conf backup --force`. `dot conf restore` likewise keeps a
 `dot.toml` that differs from the backup unless you pass `--force`, and then
 saves the old one as `dot.toml.before-restore.<date>`, a new file each time.
 Neither accepts a file dot can't read.
+
+### If the backup cannot be verified
+
+1. Check that you can read `dot.toml` and its local checksum record.
+   A missing record is expected on a new Mac. If a record exists but
+   cannot be read, fix access before trying again. Keep the record.
+2. In 1Password, confirm the active account and look for one Document
+   named `dotfiles: dot.toml` with the `dotfiles` tag. Resolve duplicate
+   names or missing tags in the app before retrying. Keep both copies
+   until you know which one contains the values you want.
+3. If your Mac needs the saved copy, use `dot conf restore`. If you
+   intend to replace it with your local values, review them privately
+   before approving a first overwrite.
+
+Only `dot conf backup` checks the remote document list. Dot creates a
+backup when a successful lookup finds no match and updates a unique
+tagged match by ID. A denied or inconclusive lookup stops both operations,
+even with `--force`. A failed upload leaves the local record unchanged.
+If the upload succeeded but saving the record failed, verify the remote
+copy before retrying.

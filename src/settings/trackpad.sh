@@ -13,9 +13,9 @@ trackpad_tap_to_click() {
     false) tap=0 ;;
     *) fail "trackpad tap-to-click: expected true or false, got '$1'"; return ;;
   esac
-  default com.apple.AppleMultitouchTrackpad Clicking -bool "$1"
-  default com.apple.driver.AppleBluetoothMultitouch.trackpad Clicking -bool "$1"
-  default -currentHost NSGlobalDomain com.apple.mouse.tapBehavior -int "$tap"
+  default com.apple.AppleMultitouchTrackpad Clicking -bool "$1" \
+    com.apple.driver.AppleBluetoothMultitouch.trackpad Clicking -bool "$1" \
+    -currentHost NSGlobalDomain com.apple.mouse.tapBehavior -int "$tap"
   effect "log out and back in (trackpad)"
 }
 
@@ -27,10 +27,13 @@ trackpad_three_finger_drag() {
     false) swipe=2 ;;
     *) fail "trackpad three-finger-drag: expected true or false, got '$1'"; return ;;
   esac
+  set -- "$1"
   for domain in com.apple.AppleMultitouchTrackpad com.apple.driver.AppleBluetoothMultitouch.trackpad; do
-    default "$domain" TrackpadThreeFingerDrag -bool "$1"
-    default "$domain" TrackpadThreeFingerHorizSwipeGesture -int "$swipe"
-    default "$domain" TrackpadThreeFingerVertSwipeGesture -int "$swipe"
+    set -- "$@" "$domain" TrackpadThreeFingerDrag -bool "$1" \
+      "$domain" TrackpadThreeFingerHorizSwipeGesture -int "$swipe" \
+      "$domain" TrackpadThreeFingerVertSwipeGesture -int "$swipe"
   done
+  shift
+  default "$@"
   effect "log out and back in (trackpad)"
 }

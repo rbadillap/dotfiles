@@ -19,3 +19,14 @@ found some and `1` that nothing changed (or a domain couldn't be read).
   thing on stdout, so scripts and agents can use it.
 - **Without a terminal** (agents, logs), output is plain text; `NO_COLOR`
   turns colors off too.
+
+## When a check cannot read a setting
+
+A `~` marks a known difference. A `?` on a required setting means dot
+could not verify its state. Check the reported prerequisite and run the
+check again. A failed read does not establish that something is missing.
+
+Both cases return 1 from `dot check`. An optional observation in a note
+does not affect the result. During `dot apply`, a failed inspection
+skips the dependent change and returns 1 at the end. Independent changes
+can still succeed. Review the output before retrying.

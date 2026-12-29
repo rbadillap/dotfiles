@@ -52,3 +52,17 @@ trackpad three-finger-drag true
 ## A preference dot doesn't have
 
 Add it as a setting of your own: [Add a setting](../05-extend/02-add-a-setting.mdx).
+
+## If a preference cannot be verified
+
+Dot checks every key in a setting before changing any of them. If reading
+a key fails, dot can confirm absence from a successful export of the same
+domain and host scope. If the export fails or still contains the key, dot
+skips the group. Check the named preference from a regular terminal, then
+repeat the check for that file.
+
+All three computer names must be accounted for before dot requests sudo.
+For a first setup, dot can confirm an unset HostName from the system
+preferences dictionary. If that check is inconclusive, verify the names
+with `scutil --get ComputerName`, `scutil --get HostName` and
+`scutil --get LocalHostName` before retrying.

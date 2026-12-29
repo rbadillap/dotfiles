@@ -13,8 +13,8 @@ mouse_secondary_click() {
     off)   mode=OneButton ;;
     *) fail "mouse secondary-click: expected right, left or off, got '$1'"; return ;;
   esac
-  default com.apple.AppleMultitouchMouse MouseButtonMode -string "$mode"
-  default com.apple.driver.AppleBluetoothMultitouch.mouse MouseButtonMode -string "$mode"
+  default com.apple.AppleMultitouchMouse MouseButtonMode -string "$mode" \
+    com.apple.driver.AppleBluetoothMultitouch.mouse MouseButtonMode -string "$mode"
 }
 
 # mouse natural-scrolling <true|false>

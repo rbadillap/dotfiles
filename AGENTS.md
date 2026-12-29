@@ -24,6 +24,11 @@ changing access, migrating credentials or removing an integration.
 
 ## Rules
 
+- Never modify a resource whose current state could not be determined.
+  Confirm absence before creating anything. Check prerequisites before
+  dependent writes. Report an inconclusive required read with `unverified`,
+  keep independent settings running and keep raw errors and values private.
+
 - Run `dot check` freely: it never changes anything. It never needs Touch ID
   or a password either; keep it that way when adding settings.
 - Ask before `dot apply`, before anything that uses sudo, and before any other

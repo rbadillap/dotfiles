@@ -57,15 +57,12 @@ or add `open sentinel || :` inside the fixture setting. Run
 
 ### Failed reads
 
-The passing baseline uses a failed `mise ls` and requires no install.
-For [#42](https://github.com/rbadillap/dotfiles/issues/42), reproduce the
-preference bug in a disposable copy by making the autohide read in
-`mocks/system` exit 1 with a simulated permission error. Run the Dock case
-with `dot_result 1 "autohide" "" apply dock` and inspect the effects.
-The old code attempts a write. For removal, fail only the delay read and
-try `dot_result 1 "autohide-delay" "" apply dock visibility autohide` with
-autohide already on. The old code reports success. Add permanent cases with
-the fix. Inconclusive reads must skip dependent changes.
+Run `./tests/run 'inconclusive|preference|currentHost|computer names|^Git |^backup '`
+for the #42 regressions. Preference and computer name tests record attempted
+writes, deletes and privileged changes. The Git tests use the system Git
+config parser only on files in the isolated home, with system config disabled.
+The backup tests use synthetic document lists, the system JSON parser and a
+mock checksum command. Neither a real vault nor the Mac's settings are used.
 
 ## Reproduce CI
 
