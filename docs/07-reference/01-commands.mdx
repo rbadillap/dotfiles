@@ -15,7 +15,7 @@ explains one, and a typo gets a suggestion.
 | Command       | Does                                                  |
 |---------------|-------------------------------------------------------|
 | `dot check`   | compares the Mac with `config/`; changes nothing      |
-| `dot apply`   | fixes every difference, or tries one setting live     |
+| `dot apply`   | fixes confirmed differences or changes one setting on the Mac     |
 | `dot explain` | explains the settings you can use in `config/`        |
 
 See [Check and apply](../02-get-started/03-check-and-apply.mdx).
@@ -24,8 +24,8 @@ See [Check and apply](../02-get-started/03-check-and-apply.mdx).
 
 | Command      | Does                                                            |
 |--------------|-----------------------------------------------------------------|
-| `dot clone`  | clones a GitHub repo into `~/code/<owner>/<repo>`               |
-| `dot secret` | keeps project secrets in 1Password and attaches them to a project: `add`, `attach`, `list`, `update` |
+| `dot clone`  | clones or reuses `~/code/<owner>/<repo>`. The binary accepts `--resolve` to parse a name locally               |
+| `dot secret` | uses 1Password for `add`, `update` and `list`. `attach` writes a Varlock reference to `.env.schema` |
 
 See [Clone and fork](../04-your-projects/01-clone-and-fork.mdx) and
 [Secrets](../04-your-projects/02-secrets/index.mdx).
@@ -38,7 +38,7 @@ See [Clone and fork](../04-your-projects/01-clone-and-fork.mdx) and
 | `dot conf`           | backs up, restores or edits `dot.toml` with 1Password: `backup`, `restore`, `edit` |
 | `dot doctor`         | checks that dot's own requirements are in place       |
 | `dot update`         | pulls the latest dotfiles, moves the live copy to main, then runs `dot check` |
-| `dot upgrade`        | upgrades Homebrew packages and mise tools, after asking |
+| `dot upgrade`        | offers eligible Homebrew upgrades across the Mac and global mise upgrades. `--yes` skips confirmation |
 | `dot defaults diff`  | counts the preferences a change in System Settings writes |
 | `dot init zsh`       | prints the zsh setup that `~/.zshrc` loads            |
 | `dot completion zsh` | prints the zsh completion script                      |

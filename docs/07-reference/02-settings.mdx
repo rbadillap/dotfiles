@@ -4,8 +4,9 @@ description: Every setting dot knows, with its values; dot explain prints the sa
 ---
 
 Every setting is one `<topic> <setting> <value>` line in a file in `config/`.
-Change the value there, or delete the line to leave that setting alone. A
-file can mix topics (`config/windows.conf` holds `hammerspoon …` and
+Edit a declaration to change the desired value. Review removals with
+`dot check`. A full or windows apply removes obsolete managed shortcuts.
+A file can mix topics (`config/windows.conf` holds `hammerspoon …` and
 `windows …` lines). `dot explain` prints this list from the code, with where
 `config/` uses each one.
 

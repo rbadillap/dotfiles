@@ -18,8 +18,7 @@ to apply changes.
 
 ## How to design a setting
 
-These principles guide new work. Some current integrations still fall
-short, as the command inventory below shows.
+Use these principles to review new settings and changes to existing ones.
 
 1. **Declarative configuration.** Describe the result in `config/`. Keep the
    steps to achieve it in the implementation.
@@ -64,8 +63,7 @@ The design grants no new access and retires no credentials.
 ## Command ownership
 
 See the [command reference](../07-reference/01-commands.mdx) for usage.
-The last column describes the intended scope. Evaluation means the decision
-is still open.
+The last column explains why each responsibility belongs here.
 
 | Command or integration | What it does today | Intended scope and reason |
 | --- | --- | --- |
@@ -73,9 +71,9 @@ is still open.
 | `init`, `update` | Generate zsh setup and advance the live copy to main | **Keep** shell integration and maintenance of the live copy. |
 | `conf`, `defaults` | Back up, restore or edit `dot.toml` and discover macOS preferences | **Keep** personal configuration recovery and setting discovery. |
 | `completion`, `cd` | Print zsh completion and take you to the dotfiles repo in zsh | **Keep** small conveniences for using dot itself. |
-| `upgrade` | Upgrade Homebrew packages and global mise tools | **Evaluate** because Homebrew upgrades can reach packages outside the declarations. |
-| `clone` | Clone into the local repo layout | **Evaluate** the workflow against native Git and GitHub CLI. |
-| `secret` | Add, update and list project secrets in 1Password and attach references | **Evaluate separately** after identifying consumers, security requirements and migration costs. |
+| `upgrade` | Upgrade Homebrew packages and global mise tools | **Keep** one review of eligible Homebrew upgrades, including packages outside `config/`, and global mise tools. Projects own their tool versions. |
+| `clone` | Clone into the local repo layout | **Keep** the predictable path and reuse of a matching checkout. Git handles cloning and GitHub CLI handles forks. [Failed clone cleanup](https://github.com/rbadillap/dotfiles/issues/5) remains open. |
+| `secret` | Add, update and list project secrets in 1Password and attach references | **Keep** the add and update workflow used by project scripts. Attach writes a reference to `.env.schema`. 1Password stores values and Varlock resolves them. |
 | GitHub and Vercel | Load the official shell plugins for interactive use | **Keep** installation and passive checks. Each caller owns its access. |
 
 ## From declaration to recovery
@@ -116,12 +114,11 @@ exit codes, and some checks can't distinguish all four today.
 | **Unknown** | The state can't be established. | Say what couldn't be checked and how to verify it. Skip dependent changes. |
 | **Error** | An operation failed. | Report the failure and an actionable next step. Never claim success. |
 
-If Hammerspoon's interprocess communication (IPC) is unavailable, its
-running state is **unknown** from that check alone.
-Check for the process in Activity Monitor before concluding it stopped.
-If a Keychain lookup is inaccessible, the credential's presence is
-**unknown**. Have the person verify access and retry the lookup. Never
-create, replace or delete a credential on that evidence.
+For example, `dot check windows` reports a stopped Hammerspoon as drift.
+If the process lookup fails, it reports `?` and apply skips launching
+the app. Check Activity Monitor and retry. Even when the process runs,
+[try the shortcuts](../03-your-mac/03-windows.mdx) on a movable window
+to verify that the configured bindings work.
 
 ## How to review a proposal
 
@@ -133,7 +130,7 @@ belongs outside dot.
 | --- | --- | --- |
 | What does it restore? | The declared shortcuts after login. | It chooses an identity during each operation. |
 | What does the native tool leave unmet? | Hammerspoon can start at login, but its local choice must be reproduced on another Mac. | Account selection belongs to the CLI. Duplicating its parser requires tracking every syntax change. |
-| What can we inspect safely? | Read the startup setting and check the running process separately. | A mapping can be inspected, but it can't prove how every future invocation will be interpreted. |
+| What can we inspect safely? | Check links, declared shortcuts and the process. Verify Open at Login manually. | A mapping can be inspected, but it can't prove how every future invocation will be interpreted. |
 | What happens on a second apply? | Leave matching startup settings and the running app alone. | Installing the wrapper once still leaves it making access decisions on every call. |
 | Can the tool work independently? | Yes. Hammerspoon handles keystrokes itself. | The wrapped workflow depends on interception for every call. |
 | **Decision** | **Accept** startup as part of restoring the environment. | **Reject** this pattern for new work. Leave credential selection to the caller. |
@@ -145,4 +142,4 @@ belongs outside dot.
 | Detect a missing dependency | Accept | Diagnoses the environment. |
 | Add a project task manager | Reject | The project owns its tasks. |
 | Configure 1Password integrations | Accept | Prepares local tools to use 1Password. |
-| Manage each project's secrets | Evaluate separately | Consumers, security needs and migration costs need their own review. |
+| Resolve secrets at runtime | Reject | Varlock already resolves project references. |
