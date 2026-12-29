@@ -12,10 +12,11 @@ fork later.
 
 ## 2. Run the installer
 
-Open Terminal on the Mac and run, with your fork's owner and name:
+In Terminal, replace `YOUR-LOGIN` with your fork's owner.
 
 ```sh
-DOTFILES_REPO=<you>/dotfiles sh -c "$(curl -fsSL https://raw.githubusercontent.com/<you>/dotfiles/main/install.sh)"
+repo=YOUR-LOGIN/dotfiles
+DOTFILES_REPO="$repo" sh -c "$(curl -fsSL "https://raw.githubusercontent.com/$repo/main/install.sh")"
 ```
 
 Without `DOTFILES_REPO`, it installs the original repo, `rbadillap/dotfiles`.

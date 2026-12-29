@@ -74,9 +74,8 @@ run `whence -w vercel` and `whence -p vercel`. Expect a plugin function or
 alias and the underlying CLI. Check `vercel whoami` there.
 
 If setup fails, exit the shell and use a clean `zsh -df` for diagnosis.
-To restore the previous shim, revert the migration through a reviewed PR,
-then run `dot update` and `dot apply shell` and reopen the terminal.
-Signing out of Vercel is separate from restoring a link.
+Check `whence -p vercel` there to locate the CLI without interactive plugins.
+A failed lookup alone cannot establish whether a saved session exists.
 
 If you choose another scope, 1Password saves the token but `vercel` doesn't
 use it outside that scope, and `vercel whoami` answers "Logged out". Run
@@ -104,39 +103,32 @@ If the CLI offers to upgrade itself, answer no: Homebrew installed it, so
 
 ## Linking a project folder
 
+Replace `YOUR-PROJECT` and `YOUR-TEAM` with the project and team you intend
+to use. To save a link in `.vercel/`, run this from the project directory.
+
 ```sh
-vercel link --yes --project <name> --scope <team>
+vercel link --yes --project YOUR-PROJECT --team YOUR-TEAM
 ```
 
-Deploying from a folder needs it linked once; the link lives in `.vercel/`.
-Linking also writes a short-lived `VERCEL_OIDC_TOKEN` into `.env.local`, in
-plain text, and has no option to skip it. If the project doesn't use Vercel's
-OIDC federation, delete that `.env.local`: deploying doesn't need it.
-
-To deploy without linking, name the project instead; nothing is written to
-the folder:
+Linking can write a short-lived `VERCEL_OIDC_TOKEN` into `.env.local`.
+Keep that file private and preserve existing entries. If you only want
+to deploy, you can select the project directly.
 
 ```sh
-vercel deploy --project <name> --scope <team>           # a preview
-vercel deploy --project <name> --scope <team> --prod    # production
+vercel deploy --project YOUR-PROJECT --scope YOUR-TEAM           # a preview
+vercel deploy --project YOUR-PROJECT --scope YOUR-TEAM --prod    # production
 ```
 
 ## A project's OIDC token
 
 Code that uses Vercel's OIDC federation (Vercel Blob, for example) gets its
-token from Vercel when it runs there. On this Mac, a project's code needs a
-development token, valid 12 hours:
-
-```sh
-vercel project token <name> --scope <team> --json
-```
-
-It prints `{"token": "…"}` and saves nothing. In a project that uses
-[Varlock](../02-secrets/index.mdx), `.env.schema` issues one on each run:
+token from Vercel when it runs there. For local development with
+[Varlock](../02-secrets/index.mdx), let `.env.schema` capture the token
+directly. Running the inner command alone would print a credential.
 
 ```sh
 # @sensitive
-VERCEL_OIDC_TOKEN=exec(`op plugin run -- vercel project token <name> --scope <team> --json | jq -r .token`)
+VERCEL_OIDC_TOKEN=exec(`op plugin run -- vercel project token YOUR-PROJECT --scope YOUR-TEAM --json | jq -r .token`)
 ```
 
 - Varlock starts another shell. The explicit plugin call can request your

@@ -17,10 +17,11 @@ folder.
 
 - Accepts `owner/repo` and any GitHub URL form: `https://`, `git@`,
   `ssh://`, with `.git`, `/tree/…`, `?…` or `#…`. Other hosts are refused.
-- Clones over SSH with your key from 1Password, and uses GitHub's spelling of
-  the name.
-- If the repo is already there, it only takes you to it. It never overwrites
-  a folder holding something else, and a failed clone leaves nothing behind.
+- Clones over SSH. A public GitHub lookup supplies the spelling of the name.
+  For private repos or a failed lookup, dot keeps the spelling you supplied.
+- Reuses a checkout with a matching `origin` and stops on a conflicting
+  folder. A failed clone can leave an empty owner directory
+  ([#5](https://github.com/rbadillap/dotfiles/issues/5)).
 - It installs nothing. In a repo that pins a language version (`mise.toml`,
   `.nvmrc`, `.python-version`), run `mise install`
   ([Languages and versions](../03-your-mac/06-languages.mdx)).
@@ -44,11 +45,14 @@ If your fork already exists under a different name, use
 
 ## In scripts
 
-`dot clone` prints only the path on stdout. Scripts can capture it.
+Use the binary directly to capture its output. The interactive zsh function
+treats the result as a folder, even with `--resolve`. Set `DOT_ROOT` to your
+dotfiles checkout if the shell hasn't set it.
 
 ```sh
-dir=$(~/code/<you>/dotfiles/bin/dot clone vercel/next.js)
-```
+# Parse the name locally without cloning or checking access.
+"$DOT_ROOT/bin/dot" clone --resolve https://github.com/vercel/next.js.git
 
-Call it by its path in scripts: the `dot` shell function, which changes
-folders, only exists in interactive zsh.
+# Clone or reuse the checkout, then enter it on success.
+dir=$("$DOT_ROOT/bin/dot" clone vercel/next.js) && cd "$dir"
+```

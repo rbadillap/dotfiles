@@ -5,9 +5,9 @@ description: See what differs from your config, then fix only that.
 
 ```sh
 dot check                           # everything in config/; changes nothing
-dot apply                           # fix every difference
+dot apply                           # fix confirmed differences
 dot check dock                      # one file: config/dock.conf
-dot apply keyboard repeat-rate 1    # try one setting, not saved anywhere
+dot apply keyboard repeat-rate 1    # change the Mac without editing config/
 ```
 
 ```text
@@ -26,11 +26,15 @@ dot apply keyboard repeat-rate 1    # try one setting, not saved anywhere
 | `✓`      | matches                                                           |
 | `~`      | differs; each indented line is an underlying value and its target |
 | `→`      | changed by `apply`                                                |
+| `?`      | unverified. Check the reported prerequisite and run check again    |
 | `!`      | an invalid value or a failed step. Earlier changes may still apply |
 | `·`      | a note: information only, never a difference                      |
 | `(sudo)` | needs your password; `apply` asks for it                          |
 
 `check` never changes anything and never asks for a password or Touch ID.
+If a required check fails, `apply` skips the dependent change. Independent
+settings can still change. [Check the report](../07-reference/04-exit-codes.mdx)
+before retrying.
 `apply` changes only what differs, so running it twice is safe. At the end
 it restarts the apps that need it and lists anything left for you, such as
 logging out. If an app fails to restart, `apply` names it, finishes the
@@ -39,8 +43,9 @@ place. Check whether the app is running and open it manually if needed.
 
 ## Try before you keep
 
-`dot apply <topic> <setting> <value>` applies one setting without saving it
-anywhere. To keep it, add the same line to a file in `config/`.
+The example above sets the keyboard repeat rate to `1` on your Mac. It
+leaves `config/keyboard.conf` alone. The next `dot apply keyboard` restores
+the declared rate. To keep the new rate, edit the declaration too.
 
 ## Ask what a line does
 

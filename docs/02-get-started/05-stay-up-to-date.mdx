@@ -53,8 +53,9 @@ mise uv  0.12.18 → 0.12.23
   day before mise removes it. A project's own versions are that project's
   business.
 
-Without a terminal to ask on and without `--yes`, it lists the upgrades and
-exits 1, changing nothing.
+The refresh happens before you confirm. If there is no terminal and you
+omit `--yes`, dot lists pending upgrades and exits 1 without installing
+them. If everything is current, it exits 0.
 
 ## The live copy
 
@@ -78,10 +79,11 @@ main. Two things keep anything unreviewed off it:
 - **A ruleset on main:** changes arrive only through pull requests, with the
   required checks, and nobody can force-push or delete the branch. As the
   repo's admin you may merge a pull request that skips the rules, but direct
-  pushes are refused, also from your SSH key, which agents use too:
+  pushes are refused, including from your SSH key. Replace `YOUR-LOGIN`
+  with the owner of your fork.
 
   ```sh
-  gh api -X POST repos/<you>/dotfiles/rulesets --input - <<'JSON'
+  gh api -X POST repos/YOUR-LOGIN/dotfiles/rulesets --input - <<'JSON'
   {
     "name": "main: pull requests only",
     "target": "branch",
@@ -96,7 +98,9 @@ main. Two things keep anything unreviewed off it:
           "required_review_thread_resolution": false } },
       { "type": "required_status_checks", "parameters": {
           "strict_required_status_checks_policy": false,
-          "required_status_checks": [{ "context": "validate-pr" }] } }
+          "required_status_checks": [
+            { "context": "shell" }, { "context": "docs" }, { "context": "validate-pr" }
+          ] } }
     ],
     "bypass_actors": [{ "actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "pull_request" }]
   }

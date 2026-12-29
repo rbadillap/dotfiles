@@ -5,10 +5,10 @@ description: How to use `dot`, the command that sets up and maintains this Mac f
 
 # dot
 
-This Mac is set up as code by a dotfiles repo, and `dot` is its single entry
-point: it clones projects, keeps project secrets in 1Password,
-and keeps the Mac matching the repo's `config/`. Prefer it over doing the
-same thing by hand, so the Mac stays reproducible and no secret lands on disk.
+Use `dot` to check and restore the Mac from the repo's `config/`. It also
+keeps clones in a predictable folder and connects project secrets in
+1Password to Varlock. Use native GitHub and Vercel commands with the
+access granted to the caller.
 
 ## Finding it
 
@@ -18,7 +18,7 @@ interactive zsh loads dot's setup, so it knows the repo:
 
 ```sh
 DOT_ROOT=${DOT_ROOT:-$(zsh -ic 'printf %s "$DOT_ROOT"' 2>/dev/null)}
-"$DOT_ROOT/bin/dot" --help
+[ -n "$DOT_ROOT" ] && "$DOT_ROOT/bin/dot" --help
 ```
 
 If `DOT_ROOT` is still empty, dot isn't set up on this Mac: say so and stop
@@ -33,14 +33,22 @@ Run freely (they change nothing and never ask for Touch ID):
 
 - `dot check [<file>]`: compares the Mac with `config/`.
 - `dot explain [<topic>]`, `dot doctor`, `dot --help`, `dot <cmd> --help`.
-- `dot clone --resolve <repo>`: prints `owner/repo` without cloning.
+- `"$DOT_ROOT/bin/dot" clone --resolve <repo>` parses a name locally.
+  Use the binary because the interactive function tries to change folders.
 
 Ask first:
 
-- `dot apply`, `dot update`, `dot upgrade`, and anything with `sudo`.
-- `dot clone` writes to `~/code`.
+- `dot apply`, `dot update` and anything with `sudo`.
+- `dot upgrade` refreshes Homebrew before confirmation. Review eligible
+  packages even outside `config/` and global mise tools. Project versions
+  stay with the project.
+- `dot clone` writes to `~/code`. A failed clone can leave an empty owner folder.
 - `gh repo fork` can create a repository on GitHub.
-- `dot conf restore`: it replaces `dot.toml`.
+- Login checks and `dot secret list` can request account access.
+- `dot secret attach` checks the vault and writes a reference to `.env.schema`.
+  Varlock resolves the value at runtime.
+- `dot conf edit`, `backup` and `restore` can change personal data. Confirm
+  the overwrite separately before using `--force`.
 
 The human's step, never yours:
 
@@ -69,15 +77,17 @@ A preference with no setting yet means adding one to the repo: follow its
 
 An app edit already on main can stay in place. Otherwise preserve the file
 and inspect `git -C ~/.local/share/dotfiles/live status --short`. Keep Git
-locks and staged work intact. For an interrupted update, confirm the
+locks, staged changes and untracked files intact. For an interrupted update, confirm the
 affected paths with the user before unstaging anything. See
 `$DOT_ROOT/docs/02-get-started/05-stay-up-to-date.mdx` for recovery.
 
 ## Installation and recovery
 
-After approval, use `sh install.sh --yes --no-apply` to stop for review.
+Preview with `sh install.sh --dry-run`. After approval, use
+`sh install.sh --yes --no-apply` to stop for review.
 This can install prerequisites and clone the repo. Missing personal values
-stop setup until the human provides them. A cancelled restore stops setup.
+stop unattended setup after cloning. A failed or cancelled restore stops
+setup. Never substitute the wizard without the human choosing it.
 If the file was restored but saving its local record failed, check state
 directory access and retry the approved restore without `--force`. Verify
 the backup line in `dot check`. Keep the previous copy and the live link.

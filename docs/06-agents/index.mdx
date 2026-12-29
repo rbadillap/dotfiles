@@ -18,8 +18,14 @@ apply to the current commands.
 
 ## What waits for you
 
-- **`dot apply`**, and anything else that changes the Mac, including
-  `dot clone`.
+- **Changes to the Mac**, including `dot apply`, `dot clone`, `dot update`
+  and `dot upgrade`. Review the plan first. Homebrew upgrades can include
+  packages outside `config/`.
+- **Account access**, including [login checks](../04-your-projects/03-accounts/index.mdx#check-a-login)
+  and `dot secret list`. These can prompt even when they only read.
+- **Writes to your files or vault**, including `dot secret attach` (which
+  edits `.env.schema`), `dot conf backup` and `dot conf restore`. Approve
+  overwriting a different copy separately before using `--force`.
 - **`gh repo fork`**, which can create a repository on GitHub.
 - **Anything with `sudo`.**
 - **`git push`**, since your fork is public.
@@ -52,8 +58,14 @@ disk. A project's secrets reach it through the project's `.env.schema`
 the agent passes a 1Password reference through `op run`, which injects the
 value into that process only and masks it in the output.
 
-On a clean Mac, an agent runs the installer with `--yes --no-apply`: it
-installs, stops after `dot check`, and shows you what `apply` would change.
+## Installation and recovery
+
+Use `sh install.sh --dry-run` to inspect the plan. With your approval,
+`sh install.sh --yes --no-apply` can install prerequisites and clone the
+repo. Without a terminal, setup stops after cloning if `dot.toml` is missing.
+[Restore or create your values](../02-get-started/02-your-values.mdx)
+before retrying. A failed restore stops setup. With values in place,
+review the check report before approving any apply.
 
 ## The dot skill
 

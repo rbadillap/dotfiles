@@ -1,13 +1,14 @@
 #!/bin/sh
 # Summary: Clone a GitHub repo into ~/code/<owner>/<repo>
 # Usage: dot clone <repo>
+# Usage: dot clone --resolve <repo>
 # Group: projects
 #
 # Clones over SSH, with your key from 1Password, into ~/code/<owner>/<repo>
-# using GitHub's own spelling of the name. If the repo is already there, it
-# only prints the path. It never overwrites a folder that holds something
-# else, and a failed clone leaves nothing behind. In zsh, dot then takes you
-# to the repo.
+# using GitHub's spelling when the public lookup succeeds. Otherwise it
+# keeps the spelling you supplied. It reuses a matching checkout and
+# refuses a conflicting folder. A failed clone can leave an empty owner
+# directory. The interactive zsh function changes into the checkout.
 #
 # ARGUMENTS
 #   <repo> is owner/repo, github.com/owner/repo, https://github.com/owner/repo
@@ -15,15 +16,16 @@
 #   ssh://git@github.com/owner/repo. Only GitHub repos are supported.
 #
 # FLAGS
-#   --resolve   Print owner/repo and exit, without cloning
+#   --resolve   Parse the input locally. Call the binary directly in zsh.
 #
 # EXAMPLES
 #   $ dot clone vercel/next.js
 #   $ dot clone https://github.com/shadcn-ui/ui
+#   $ "$DOT_ROOT/bin/dot" clone --resolve https://github.com/shadcn-ui/ui
 #
 # OUTPUT
-#   Messages go to stderr; stdout carries only the repo's path.
-#   Exit codes: 0 cloned or already there, 1 failed, 2 bad usage.
+#   The binary prints a path or, with --resolve, owner/repo on stdout.
+#   Messages go to stderr. Exit codes: 0 success, 1 failed, 2 bad usage.
 set -eu
 
 CODE_DIR=${CODE_DIR:-$HOME/code}

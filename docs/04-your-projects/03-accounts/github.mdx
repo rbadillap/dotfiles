@@ -119,27 +119,16 @@ op item edit "GitHub Personal Access Token" --tags "1Password Shell Plugins,dotf
 gh auth status
 ```
 
-It asks for Touch ID, then shows you logged in to github.com with the token
-from `GH_TOKEN`. That variable is set by the plugin for that single command;
-nothing is written to disk.
+Check the active account and host. The plugin supplies `GH_TOKEN` for
+that command and may ask for Touch ID. Keep the output private.
 
-## Upgrading from the shim
+## Removing an old link
 
-Before `dot update`, check that each unattended caller already has its
-own authorized access. In a session without the shim or interactive shell
-functions, verify a read on a repo the caller needs, then confirm that a
-denied request stays denied. Check scripts, extensions and worktrees.
-If a caller still needs the old mapping, keep the previous live copy.
-Updating replaces the shim code even before you clean up the link.
-
-After updating, review `dot check op plugin gh`. Run `dot apply op plugin gh`
-to remove the old managed link. Restart shells and agent apps to discard
-cached command paths. Existing mappings in `dot.toml` are ignored. Dot
-leaves the old reference file, Keychain items and personal files alone.
-
-If a caller loses access, stop that workflow. To roll back, restore the
-previous integration through a reviewed revert on main, then run
-`dot update` and `dot apply shell` and restart the app.
+Before updating an older installation, verify that scripts and agents have
+their own authorized access. After `dot update`, inspect `dot check op plugin gh`.
+If it reports an old managed link, review the target and run
+`dot apply op plugin gh` to remove it. Restart shells and agent apps to
+clear cached command paths. Dot leaves personal files and credentials alone.
 
 ## Agents and scripts
 
