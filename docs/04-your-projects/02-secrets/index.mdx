@@ -114,6 +114,11 @@ that's a personal value:
 telemetry = "disable"    # or "enable"
 ```
 
+Dot treats a missing `~/.config/varlock/config.json` or a missing
+`telemetryDisabled` key as the default (enabled). If the file is unreadable,
+the JSON is invalid or the key isn't a boolean, dot reports `?` and skips
+the change. Check the file locally before retrying.
+
 `DO_NOT_TRACK=1` also turns it off for a single run.
 
 ## Where each secret lives
