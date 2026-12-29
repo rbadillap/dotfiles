@@ -10,6 +10,9 @@
 # A question mark on a required setting means the read was inconclusive.
 # Check the reported prerequisite before applying changes.
 #
+# A full check or 'dot check windows' also checks the Hammerspoon process
+# when configured. It never opens the app or tests shortcut registration.
+#
 # EXAMPLES
 #   # Everything in config/
 #   $ dot check

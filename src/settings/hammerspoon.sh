@@ -4,6 +4,8 @@
 
 # hammerspoon config <linked>   ~/.hammerspoon/init.lua and each automation
 # it loads (windows.lua) are links to this repo's config/home/.hammerspoon/.
+# Full and file checks report the process separately from the configured
+# shortcuts. Test window movement manually.
 # Apply restarts Hammerspoon after link or shortcut changes and opens it
 # if stopped. The config enables Launch on Login when loaded.
 hammerspoon_config() {
@@ -27,6 +29,7 @@ hammerspoon_tile() {
   from=${2%%-*} to=${2#*-}
   case $from$to in *[!0-9]*) fail "hammerspoon tile: range must be <from>-<to> in percent, got '$2'"; return ;; esac
   [ "$from" -lt "$to" ] && [ "$to" -le 100 ] || { fail "hammerspoon tile: range must go up, from 0 to 100, got '$2'"; return; }
+  HS_TILES=$((HS_TILES + 1))
   file_managed_block "$HOME/.hammerspoon/tiles" 644 "# >>> [$1]
 $1 $from $to
 # <<< [$1]"

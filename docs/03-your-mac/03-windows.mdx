@@ -35,6 +35,36 @@ running app alone and opens a closed app once.
 `⌘⌥←` and `⌘⌥→` switch tabs in Chrome, Dia and Zed; Hammerspoon takes them
 first.
 
+## Check a shortcut
+
+Run `dot check windows`. After the individual settings, a healthy session
+with the default configuration shows:
+
+```text
+  ✓ Hammerspoon running
+      · 6 shortcuts configured. Accessibility and active shortcuts unverified.
+      · Try a shortcut on a movable window. If it fails, check Accessibility and the Hammerspoon console.
+```
+
+The count comes from the selected declarations. To verify movement, use a
+normal Finder window outside full screen. Try ⌘⌥←, ⌘⌥↑ and ⌘⌥→, then
+repeat with Shift. Compare the positions and widths with the table above.
+Open **Console** from the Hammerspoon menu bar icon to check for load errors.
+
+When the process is absent, the check returns 1 and leaves it closed:
+
+```text
+  ! Hammerspoon is not running. Open Hammerspoon or run 'dot apply windows'.
+```
+
+If the lookup itself fails, the check also returns 1. Verify the process
+before deciding whether to open anything:
+
+```text
+  ? Cannot check Hammerspoon in this session
+      Look for Hammerspoon under your user in Activity Monitor.
+```
+
 ## Once per Mac
 
 Hammerspoon needs **Accessibility** permission to move windows. Grant it
@@ -52,8 +82,7 @@ restart it, choose **Reload Config** once from its menu.
 Quitting the app leaves it closed until you open it, apply the window setup
 or log in again.
 
-`dot check windows` checks the files and tiling settings. It leaves the app
-alone. Verify one Hammerspoon entry in *System Settings → General → Login
+Verify startup separately. Look for one Hammerspoon entry in *System Settings → General → Login
 Items & Extensions → Open at Login*. If it is missing, check the Hammerspoon
 console for errors and confirm the app is installed in Applications.
 
