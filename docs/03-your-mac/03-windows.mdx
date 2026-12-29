@@ -120,8 +120,37 @@ one key joined by `+`: modifiers `cmd`, `opt`, `ctrl`, `shift`; keys `left`,
 `right`, `up`, `down`, `space`, `return`, or a letter. For example,
 `hammerspoon tile cmd+shift+opt+left 0-30`.
 
-Deleting a line leaves its shortcut in `~/.hammerspoon/tiles`: remove its
-block there by hand.
+Edit the range to resize a window, change the combo to rename a shortcut,
+or delete the line to remove it. Preview the change before applying it.
+
+```sh
+dot check windows
+dot apply windows
+dot check windows
+```
+
+Both a full apply and a windows apply remove obsolete dot blocks from
+`~/.hammerspoon/tiles`, even after you delete the last shortcut. Restore
+the declaration and apply again to bring it back. A windows run protects
+shortcuts declared in other files. A full run also applies those entries.
+
+To try one size, run `dot apply hammerspoon tile cmd+opt+left 0-30`.
+This leaves the other shortcuts alone. The next windows apply follows the
+saved declarations again. Test a removed shortcut in an app that normally
+uses it and confirm another shortcut still moves the window.
+
+### Recover a conflicting shortcut
+
+Each managed block has an opening marker such as `# >>> [cmd+opt+left]`,
+one matching shortcut line and the closing marker `# <<< [cmd+opt+left]`.
+Manual bindings and comments outside the blocks stay yours. Modifier order
+doesn't distinguish two shortcuts.
+
+If dot reports a conflict, back up the file and inspect the reported line.
+Compare both copies with the declaration before removing a duplicate.
+Keep manual and managed combos distinct. Repair incomplete markers and
+move personal text outside the block. If dot cannot read a config file,
+restore access and run `dot check` before retrying.
 
 ## What runs in Hammerspoon
 

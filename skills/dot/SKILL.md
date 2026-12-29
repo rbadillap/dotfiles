@@ -86,6 +86,13 @@ process and a count of configured shortcuts do not verify Accessibility,
 active bindings or window movement. For a failed shortcut, check the
 Hammerspoon console for registration, file or permission errors.
 
+Review obsolete shortcuts with the user before applying. A full apply or
+`dot apply windows` removes blocks for undeclared shortcuts, including the
+last one. A windows run preserves declarations in other files. A single
+tile command only adds or updates that binding. For conflicts, point to
+the reported lines and ask the user to inspect them privately. Restore
+a removed declaration and apply again to bring a shortcut back.
+
 An approved `dot apply windows` restarts Hammerspoon once after link or
 shortcut changes. With matching files, apply only opens a stopped app.
 The linked `init.lua` enables Launch on Login.

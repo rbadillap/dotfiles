@@ -10,14 +10,14 @@ setup() {
   # Stage only known inputs. Never copy the checkout or dereference a link.
   cd "$tests/.." || return 1
   for file in bin src src/{commands,lib,settings} tests tests/{fixtures,mocks} \
-              bin/dot src/commands/dot-{conf-backup,check,apply,help,__complete} src/lib/{conf,defaults,scutil,file,gitconfig,hammerspoon,keys,link,live,output,run}.sh \
+              bin/dot src/commands/dot-{conf-backup,check,apply,help,__complete} src/lib/tiles.awk src/lib/{conf,defaults,scutil,file,gitconfig,hammerspoon,keys,link,live,output,run}.sh \
               src/lib/{op,gh,ssh}.sh src/settings/{system,git,dock,gh,github,hammerspoon,mise,op,windows}.sh tests/fixtures/* tests/mocks/system \
               config config/shell config/shell/op.zsh config/shell/isolated config/shell/isolated/op.zsh \
               config/windows.conf config/home config/home/.hammerspoon config/home/.hammerspoon/*.lua; do
     if [[ -L "$file" ]]; then echo "Refusing symlink: $file"; return 1; fi
   done
   cp src/commands/dot-{conf-backup,check,apply,help,__complete} "$REPO/src/commands"
-  cp src/lib/{conf,defaults,scutil,file,gitconfig,hammerspoon,keys,link,live,output,run}.sh "$REPO/src/lib"
+  cp src/lib/tiles.awk src/lib/{conf,defaults,scutil,file,gitconfig,hammerspoon,keys,link,live,output,run}.sh "$REPO/src/lib"
   cp src/settings/{system,git,dock,gh,github,hammerspoon,mise,op,windows}.sh "$FIXTURES/example.sh" "$REPO/src/settings"
   cp src/settings/op.sh "$REPO/src/settings"
   cp src/lib/ssh.sh "$REPO/src/lib"
@@ -44,12 +44,12 @@ setup() {
   fi
 
   # Only these host utilities are reachable from dot. Guards precede any decoy.
-  for tool in awk cat dirname grep head ln ls mkdir mktemp readlink rm sed tail tr; do
+  for tool in awk cat cmp cp stat dirname grep head ln ls mkdir mktemp readlink rm sed tail tr; do
     ln -s "$(command -v "$tool")" "$HOME/bin/$tool"
   done
   cp tests/mocks/system "$HOME/system"
   [[ -x "$HOME/system" ]] || { echo "tests/mocks/system must be executable"; return 1; }
-  for tool in shasum defaults plutil chmod killall pgrep sleep mise sudo security op brew open curl \
+  for tool in mv shasum defaults plutil chmod killall pgrep sleep mise sudo security op brew open curl \
               ssh ssh-add id git gh vercel jq wget scutil launchctl osascript; do
     ln -s ../system "$HOME/guards/$tool"
   done
