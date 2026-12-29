@@ -60,8 +60,6 @@ for pass in resume repeat; do
   cmp -s "$home/document" "$work/dot.toml" || fail "setup changed the restored values"
   cmp -s "$home/expected-record" "$record" || fail "setup changed the backup record"
 
-  # Missing apps, accounts and SSH keys are expected here. Keep raw reports private.
-  awk '/^  ~ / { drift++ } /^  [!?] / { errors++ }
-       END { printf "Differences: %d. Failed or unverified checks: %d.\n", drift, errors }' "$log"
+  awk -f tests/mac-setup-report.awk "$log"
 done
 echo "Verified recovery and repeat setup without apply."
