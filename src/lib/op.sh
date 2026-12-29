@@ -53,14 +53,20 @@ op_record() {
   printf '%s/%s.sha256' "$DOT_STATE" "$(printf %s "$1" | tr -cs 'A-Za-z0-9\n' - | sed 's/-*$//')"
 }
 
+# Always hash stdin. Check the command separately from its output so a
+# partial result or a failed pipeline cannot become a backup record.
+op_checksum() {
+  digest=$(shasum -a 256 2>/dev/null < "$1") || return 1
+  backup_hash=${digest%% *}
+  case $backup_hash in *[!a-f0-9]*) return 1 ;; esac
+  [ "${#backup_hash}" = 64 ] && [ "$digest" = "$backup_hash  -" ]
+}
+
 # Inspect only local state. Keep the checksum for a successful upload so
 # a later edit of dot.toml cannot accidentally be recorded as backed up.
 op_backup_state() {
   backup_record=$(op_record "$1") || return 1
-  digest=$(shasum -a 256 < "$2" 2>/dev/null) || return 1
-  backup_hash=${digest%% *}
-  case $backup_hash in *[!a-f0-9]*) return 1 ;; esac
-  [ "${#backup_hash}" = 64 ] || return 1
+  op_checksum "$2" || return 1
   if file_absent "$backup_record"; then
     backup_state=never
     return 0
