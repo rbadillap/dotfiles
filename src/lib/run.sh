@@ -103,7 +103,11 @@ run() {
   else
     run_setting "$@"
   fi
-  hs_start
+  if [ "$DOT_MODE" = apply ]; then
+    hs_start
+  elif [ "$#" -le 1 ]; then
+    hs_check
+  fi
   report
 }
 

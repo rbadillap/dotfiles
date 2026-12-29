@@ -41,11 +41,13 @@ case "$tool $*" in
     [ ! -f "$HOME/refuse" ] || exit 1
     mkdir -p "$HOME/.local/share/gh/extensions/gh-tool"
     echo 'install extension' >> "$HOME/effects" ;;
-  'id -u') echo 501 ;;
+  'id -u')
+    if [ -f "$HOME/no-user" ]; then echo PRIVATE_FIXTURE >&2; exit 1; fi
+    echo 501 ;;
   'pgrep -x -u 501 Hammerspoon')
     case $(cat "$HOME/process") in
       running) echo 42 ;;
-      stopped) exit 1 ;;
+      stopped|other-user|helper) exit 1 ;;
       inaccessible) echo "process list unavailable" >&2; exit 1 ;;
       *) exit 2 ;;
     esac ;;

@@ -109,8 +109,11 @@ changing access, migrating credentials or removing an integration.
 - Hammerspoon can control any app and runs arbitrary Lua. Review the
   linked files in `config/home/.hammerspoon/` like code. `init.lua` enables
   Launch on Login through `hs.autoLaunch` and loads `windows.lua` for tiling.
-  Keep check passive. Only apply may open a stopped app. Keep IPC and
-  AppleScript access off. Pass shortcut values through a setting
+  Share the read-only process probe between check and apply. Count declared
+  shortcuts separately from active bindings. Only apply may open a stopped app. Keep IPC and
+  AppleScript access off. Report binding failures in the Hammerspoon
+  console and check Accessibility without prompting. Test with the Lua
+  fixture before loading on a Mac. Pass shortcut values through a setting
   that writes a data file (like `~/.hammerspoon/tiles`), never Lua.
 - Document current behavior in usage guides. Keep target behavior and open
   decisions clearly labeled in Architecture. Put the history of a decision
@@ -291,6 +294,8 @@ tables.
     ~/.config/varlock/config.json)
   - `claude_hook_entry` in claude.sh (adds a hook to ~/.claude/settings.json
     when missing; never rewrites or removes the rest, which Claude Code edits)
+  - `hs_process` and `hs_check` in hammerspoon.sh (current user only,
+    distinguish a stopped app from an inconclusive lookup)
   - `hs_start` in hammerspoon.sh (open a stopped Hammerspoon when files
     match. Link and shortcut changes already queue one `restart Hammerspoon`)
   - `link` in link.sh (symlinks a `config/home/` file into `~`, pointing

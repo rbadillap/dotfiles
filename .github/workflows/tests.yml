@@ -12,7 +12,7 @@ jobs:
           persist-credentials: false
       - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
         with:
-          install_args: bats@1.14.0 shellcheck@0.11.0
+          install_args: bats@1.14.0 shellcheck@0.11.0 lua@5.4.8
       - name: Check syntax and run ShellCheck
         run: ./tests/lint
       - name: Run isolated units and integrations

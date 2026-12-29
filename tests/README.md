@@ -4,7 +4,7 @@ Use a Mac with mise and the system shells and utilities. From a fresh checkout,
 install the development tools once, then run the offline suite from the root.
 
 ```sh
-mise install bats@1.14.0 shellcheck@0.11.0
+mise install bats@1.14.0 shellcheck@0.11.0 lua@5.4.8
 ./tests/run
 ./tests/run 'Dock|block'
 ./tests/lint
@@ -15,6 +15,11 @@ The optional argument is a regular expression over test names. A missing tool,
 empty selection or failed test returns a nonzero status. To reproduce a PR
 failure, check out its commit, run the failing test by name, then run the full
 suite twice. Check `git status --short` before and after.
+
+Lua is only a test dependency. Run `./tests/run 'window Lua'` to load the
+real window module with substitute Hammerspoon APIs, temporary tiles and
+a fake movable window. The fixture checks callbacks and console messages.
+It cannot establish real desktop permissions or window movement.
 
 ## Add a regression
 
