@@ -60,9 +60,11 @@ case "$tool $*" in
     echo 'open Hammerspoon' >> "$HOME/effects"
     [ ! -f "$HOME/refuse" ] || exit 1
     echo running > "$HOME/process" ;;
-  "chmod 644 $HOME/.hammerspoon/tiles")
+  "chmod 644 $HOME/.hammerspoon/.tiles."*) /bin/chmod "$@" ;;
+  "mv -f $HOME/.hammerspoon/.tiles."*" $HOME/.hammerspoon/tiles")
+    [ ! -f "$HOME/refuse-write" ] || exit 1
     echo 'write tiles' >> "$HOME/effects"
-    /bin/chmod "$@" ;;
+    /bin/mv "$@" ;;
   "git -C $HOME/.local/share/dotfiles/live rev-parse --path-format=absolute --git-common-dir"|\
   "git -C $DOT_ROOT rev-parse --path-format=absolute --git-common-dir") echo "$HOME/common" ;;
   'defaults read com.apple.WindowManager EnableTilingByEdgeDrag'|\

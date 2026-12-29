@@ -4,7 +4,12 @@
 DOT_DRIFT=$(mktemp)
 DOT_EFFECTS=$(mktemp)
 DOT_RESTARTS=$(mktemp)
-trap 'rm -f "$DOT_DRIFT" "$DOT_EFFECTS" "$DOT_RESTARTS"' EXIT
+HS_WORK=$(mktemp -d)
+HS_SOURCE=selected
+HS_INVALID=0
+HS_SCOPE=partial
+: > "$HS_WORK/desired"
+trap 'rm -rf "$HS_WORK"; rm -f "$DOT_DRIFT" "$DOT_EFFECTS" "$DOT_RESTARTS"' EXIT
 export DOT_DRIFT DOT_EFFECTS DOT_RESTARTS
 
 for f in "$DOT_ROOT"/src/lib/*.sh; do
@@ -47,38 +52,57 @@ resolve() {
 run_setting() {
   topic=$1 name=$2
   shift 2
-  case $topic$name in *[!a-z0-9-]*|'') fail "invalid setting: $topic $name"; return ;; esac
+  case $topic$name in *[!a-z0-9-]*|'') HS_INVALID=1; fail "invalid setting: $topic $name"; return ;; esac
   fn="${topic}_$(printf %s "$name" | tr - _)"
   # Only functions in src/settings/ are settings; lib functions can't be called this way.
   if ! grep -qx "$fn() {" "$DOT_ROOT/src/settings/$topic.sh" 2>/dev/null; then
+    HS_INVALID=1
     fail "unknown setting: $topic $name (see 'dot explain')"
     return
   fi
+  # A windows run protects tiles from other files without running their settings.
+  if [ "$HS_SOURCE" = keep ] && [ "$fn" != hammerspoon_tile ]; then return 0; fi
   # Resolve $path references from dot.toml, keeping the argument list intact.
   # A table reference ($aws.*) is shown as written.
   n=$# shown=
   while [ "$n" -gt 0 ]; do
-    word=$(resolve "$1") || return 0
+    word=$(resolve "$1") || { HS_INVALID=1; return 0; }
     case $1 in \$*.\*) shown="$shown $1" ;; *) shown="$shown $word" ;; esac
     shift
     set -- "$@" "$word"
     n=$((n - 1))
   done
+  # Hammerspoon reports its settings together after collecting shortcuts.
+  case $fn in
+    hammerspoon_tile|hammerspoon_config) "$fn" "$@"; return ;;
+  esac
   begin_setting "$topic $name$shown"
   "$fn" "$@"
   end_setting
+}
+
+# Shell read and awk may silently drop NULs. Reject binary input, failed
+# reads and snapshots that no longer match before interpreting any lines.
+snapshot_text() {
+  [ -f "$1" ] && LC_ALL=C tr -d '\000' 2>/dev/null < "$1" > "$2" && cmp -s "$1" "$2"
 }
 
 # run_file <path>: every line of a config file. Config files are data, not
 # code: each line is "<topic> <setting> <value>". The file is read on fd 3 so
 # commands run by a setting (brew, sudo…) keep the real stdin.
 run_file() {
+  # A failed read can look like EOF to read. Finish the read before dispatch.
+  if ! snapshot_text "$1" "$HS_WORK/source"; then
+    HS_INVALID=1
+    unverified "Cannot read config/${1##*/}" "Check access and run dot check." "settings in this file"
+    return
+  fi
   while read -r topic name value <&3 || [ -n "$topic" ]; do
     case $topic in ''|'#'*) continue ;; esac
     set -f
     run_setting "$topic" "$name" $value
     set +f
-  done 3< "$1"
+  done 3< "$HS_WORK/source"
 }
 
 # run <args>: what dot check and dot apply do with their arguments.
@@ -87,6 +111,7 @@ run_file() {
 #   <topic> <setting> <value>   one setting
 run() {
   if [ $# -eq 0 ]; then
+    HS_SCOPE=all
     for f in "$DOT_ROOT"/config/*.conf; do run_file "$f"; done
     [ "$DOT_MODE" = check ] && conf_backup_status
   elif [ $# -eq 1 ]; then
@@ -100,12 +125,18 @@ run() {
       exit 2
     fi
     run_file "$file"
+    if [ "$1" = windows ]; then
+      HS_SCOPE=windows
+      HS_SOURCE=keep
+      for f in "$DOT_ROOT"/config/*.conf; do
+        [ "$f" = "$DOT_ROOT/config/windows.conf" ] || run_file "$f"
+      done
+    fi
   else
     run_setting "$@"
   fi
-  if [ "$DOT_MODE" = apply ]; then
-    hs_start
-  elif [ "$#" -le 1 ]; then
+  hs_reconcile "$HS_SCOPE" "$HS_INVALID"
+  if [ "$DOT_MODE" = check ] && [ "$#" -le 1 ]; then
     hs_check
   fi
   report

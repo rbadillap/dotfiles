@@ -4,3 +4,9 @@ example_block() {
 $1
 # <<< example"
 }
+
+example_marker() {
+  file_managed_block "$HOME/shared" 644 "# >>> $1$2
+$3
+# <<< $1"
+}

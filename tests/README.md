@@ -103,6 +103,7 @@ granting access or restarting. Run only the relevant checks.
 | Area | Verify | Clean up |
 | --- | --- | --- |
 | Login and restart | With the app installed, check its login registration. Log out and back in or restart when relevant. Confirm it starts once without opening it manually. | Restore the original login item and running state. |
+| Shortcut changes | In a disposable Mac setup, remove a shortcut, apply windows and check that the foreground app receives it. Try a remaining shortcut. Rename and resize it, applying and testing each edit. | Restore the declarations, apply windows and verify both original bindings. |
 | Accessibility and shortcuts | With a movable window, have the user approve Accessibility for Hammerspoon if needed. Press a configured shortcut and verify the window lands at the declared position and size, including after login. | Restore the window and any temporary permission. |
 | Sign-in | Use an authorized test account. Let the user sign in, then verify the expected identity with the tool's status command. | Sign out of the temporary session and restore the original selection. |
 | Signing | With signing configured and approved, sign a disposable local commit through 1Password. Verify the signature against the expected signer. | Remove the disposable repository. Never publish the test commit. |

@@ -11,6 +11,9 @@
 # If a required inspection fails, the affected change is skipped. Other
 # settings can still change. Review the output before retrying.
 #
+# A full apply or 'dot apply windows' removes undeclared managed shortcuts.
+# Check first. A single tile changes only the requested shortcut.
+#
 # With a single setting it applies without saving to config/: to keep it, add
 # the same line to a config file.
 #

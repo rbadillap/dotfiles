@@ -279,7 +279,8 @@ tables.
     owner/tap/name), and `brew_name` to validate a package name
   - `file_block` in file.sh (appends a block if missing) and
     `file_managed_block` (keeps a `# >>> name` … `# <<< name` block, replacing
-    it when it changes, and refusing when a marker is missing or repeated);
+    it when it changes. Match names literally, allow a description after a
+    colon and refuse incomplete or repeated markers. Modes apply on creation);
     neither touches the rest of the file
   - `gh_ssh_key` in gh.sh (check reads GitHub's public key lists with curl,
     no token; apply adds keys via `gh` through 1Password)
@@ -294,10 +295,16 @@ tables.
     ~/.config/varlock/config.json)
   - `claude_hook_entry` in claude.sh (adds a hook to ~/.claude/settings.json
     when missing; never rewrites or removes the rest, which Claude Code edits)
+  - `hs_reconcile` in hammerspoon.sh compares resolved declarations with
+    complete managed blocks through `src/lib/tiles.awk`. Only a full or
+    windows run can remove shortcuts. Protect declarations in other files
+    during a windows run. Prepare one replacement before restarting the app.
   - `hs_process` and `hs_check` in hammerspoon.sh (current user only,
     distinguish a stopped app from an inconclusive lookup)
   - `hs_start` in hammerspoon.sh (open a stopped Hammerspoon when files
-    match. Link and shortcut changes already queue one `restart Hammerspoon`)
+    match and coordinate one restart after link or shortcut changes.
+    Gate the restart on the Hammerspoon inputs, independently of errors
+    in other settings)
   - `link` in link.sh (symlinks a `config/home/` file into `~`, pointing
     into the live copy; backs up an existing file instead of overwriting it)
   - `live_copy` in live.sh (the live copy exists and sits at origin's main;
