@@ -9,6 +9,13 @@ deny() {
 }
 case $0 in "$HOME/guards/"*) deny "$@" ;; esac
 case "$tool $*" in
+  'brew shellenv'|'stty -g'|'stty -icanon -echo min 1 time 0'|'stty ') : ;;
+  'brew install --quiet --cask --adopt 1password 1password-cli'|'open -a 1Password') : ;;
+  'dd bs=1 count=1')
+    keys=$(cat "$HOME/keys")
+    [ -n "$keys" ] || { echo n; deny "$@"; }
+    printf %s "${keys%"${keys#?}"}"
+    echo "${keys#?}" > "$HOME/keys" ;;
   'varlock telemetry disable'|'varlock telemetry enable')
     echo "$*" >> "$HOME/effects"
     disabled=false
