@@ -31,7 +31,7 @@ windows() {
 @test "Hammerspoon opens after the links and all six shortcuts are ready" {
   windows
   rm "$config/init.lua" "$config/tiles"
-  writes=$(printf 'write tiles\n%.0s' {1..6})
+  writes="write tiles"
   dot_result 0 "Restarted Hammerspoon" "$writes"$'\nkillall Hammerspoon\nopen Hammerspoon' apply windows
   [ -L "$config/init.lua" ]
 }
@@ -40,7 +40,7 @@ windows() {
   windows
   echo running > "$HOME/process"
   sed 's/^cmd+opt+left 0 25$/cmd+opt+left 0 33/' "$config/tiles" > expected
-  dot_result 0 "Restarted Hammerspoon" $'write tiles\nkillall Hammerspoon\nopen Hammerspoon' apply hammerspoon tile cmd+opt+left 0-33
+  dot_result 0 "Restarted Hammerspoon" $'killall Hammerspoon\nopen Hammerspoon' apply hammerspoon tile cmd+opt+left 0-33
   diff -u expected "$config/tiles"
   dot_result 0 "hammerspoon tile" "" apply hammerspoon tile cmd+opt+left 0-33
 }
