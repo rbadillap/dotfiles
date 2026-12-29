@@ -111,20 +111,50 @@ main. Two things keep anything unreviewed off it:
 
 ## Changes you make on the Mac
 
-Some apps edit their own settings files, and dot links those files from the
-live copy ([Editor](../03-your-mac/05-editor.mdx)), so a change you make in
-the app lands there, and `dot check` names the file. To keep it, bring it
-into your repo and merge it:
+When you change a setting in [Zed](../03-your-mac/05-editor.mdx), it writes
+through a link into the live copy. If main already contains that edit,
+`dot update` advances without rewriting the file. Otherwise it stops. It
+also stops for staged changes, untracked files, failed Git checks or
+diverging history, even when the live copy is already up to date.
+
+Inspect the paths before deciding what to keep.
 
 ```sh
-git -C ~/.local/share/dotfiles/live diff | git -C ~/code/<you>/dotfiles apply
+live="$HOME/.local/share/dotfiles/live"
+git -C "$live" status --short
+git -C "$live" diff --cached --name-only
 ```
 
-To drop it: `git -C ~/.local/share/dotfiles/live checkout -- <file>`. Until
-main has the change, `dot update` leaves the live copy where it is, so
-nothing is lost. A preference you change in System Settings shows up in
-`dot check` as a difference: put it back with `dot apply`, or change the line
-in `config/` to keep it.
+For an unstaged Zed edit you want to keep, run this from a clean branch
+in your working repo. Review the change for personal values before sharing.
+
+```sh
+zed=config/home/.config/zed/settings.json
+git -C "$live" diff -- "$zed" | git apply
+```
+
+Merge the change through a pull request, then run `dot update`. Save any
+untracked files separately. The patch above only carries the unstaged Zed edit.
+
+### Recover an interrupted update
+
+Git may have prepared a matching entry in the index before checkout
+stopped. Wait for other Git operations to finish and leave their locks
+alone. Check the paths above. If you confirmed that the staged Zed entry
+came from the interrupted update, unstage just that path. This keeps
+the working file intact.
+
+```sh
+git -C "$live" restore --staged -- config/home/.config/zed/settings.json
+dot update
+```
+
+If you're unsure where a staged change came from, keep it and investigate
+before retrying.
+
+A preference you change in System Settings shows up in `dot check` as
+a difference. Put it back with `dot apply` or change the line in `config/`
+to keep it.
 
 ## Upstream improvements
 

@@ -10,13 +10,24 @@ fixture() {
   live="$HOME/.local/share/dotfiles/live"
   zed=config/home/.config/zed/settings.json
   unusual=$'config/[a]* with space\nfile'
-  for tool in cut paste xargs; do ln -s "$(command -v "$tool")" "$HOME/bin/$tool"; done
+  ln -s "$(command -v xargs)" "$HOME/bin/xargs"
   cat > "$HOME/bin/git" <<'GIT'
 #!/bin/sh
 export GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file
 if [ -f "$HOME/fail" ]; then
   case " $* " in *" $(cat "$HOME/fail") "*) exit 128 ;; esac
 fi
+case " $* " in
+  *" restore --staged "*)
+    if [ -f "$HOME/interrupt" ]; then
+      /usr/bin/git "$@" || exit 1
+      case "$(cat "$HOME/interrupt")" in
+        lock) echo busy > "$(/usr/bin/git rev-parse --git-path index).lock" ;;
+        edit) rm "$HOME/interrupt"; echo late > config/home/.config/zed/settings.json ;;
+      esac
+      exit 0
+    fi ;;
+esac
 exec /usr/bin/git "$@"
 GIT
   chmod +x "$HOME/bin/git"
@@ -34,6 +45,8 @@ CHECK
   echo original > "$REPO/$unusual"
   publish
   base=$(git -C "$REPO" rev-parse HEAD)
+  check="check $(readlink -f "$HOME")/.local/share/dotfiles/live"
+  if [[ ${1:-} == fresh ]]; then return; fi
   mkdir -p "$(dirname "$live")"
   git -C "$REPO" worktree add -q --detach "$live" "$base"
   ln -s "$REPO/dot.toml" "$live/dot.toml"
@@ -46,10 +59,11 @@ publish() {
 }
 
 refuses() {
-  local index
+  local index before
+  before=$(git -C "$live" rev-parse HEAD)
   index=$(git -C "$live" write-tree)
   run isolated "$REPO/bin/dot" update
-  [[ "$(git -C "$live" rev-parse HEAD)" == "$base" ]]
+  [[ "$(git -C "$live" rev-parse HEAD)" == "$before" ]]
   [[ "$(git -C "$live" write-tree)" == "$index" ]]
   [[ ! -s "$HOME/effects" ]]
   [[ "$status" == 1 && "$output" == *"$1"* && "$output" != *private* ]]
@@ -114,10 +128,95 @@ refuses() {
   echo local > "$live/local"
   git -C "$live" add local
   git -C "$live" commit -qm diverged
-  base=$(git -C "$live" rev-parse HEAD)
   echo incoming > "$REPO/$zed"
   publish
   echo incoming > "$live/$zed"
   refuses "doesn't build on"
   [[ "$(cat "$live/$zed")" == incoming ]]
+}
+
+@test "live update creates the live copy, follows main and repeats" {
+  fixture fresh
+  dot_result 0 "created the live copy" "$check" update
+  [[ "$(readlink "$live/dot.toml")" == "$REPO/dot.toml" ]]
+  echo next > "$REPO/$zed"
+  publish
+  target=$(git -C "$REPO" rev-parse HEAD)
+  git -C "$REPO" switch -q --detach "$base"
+  git -C "$REPO" branch -f main "$base"
+  git -C "$REPO" switch -q main
+  dot_result 0 "moved the live copy" "$check" update
+  [[ "$(git -C "$REPO" rev-parse HEAD)" == "$target" ]]
+  [[ "$(git -C "$live" rev-parse HEAD)" == "$target" ]]
+  [[ "$(cat "$live/$zed")" == next ]]
+  dot_result 0 "already at" "$check" update
+}
+
+match_zed() {
+  fixture
+  mkdir -p "$HOME/.config/zed"
+  link="$HOME/.config/zed/settings.json"
+  ln -s "$live/$zed" "$link"
+  echo incoming > "$link"
+  touch -t 200101010101 "$link"
+  stamp=$(stat -Lf '%i:%m' "$link")
+  echo incoming > "$REPO/$zed"
+  echo other > "$REPO/other"
+  publish
+  target=$(git -C "$REPO" rev-parse HEAD)
+}
+
+updated() {
+  dot_result 0 "moved the live copy" "$check" update
+  [[ "$(git -C "$live" rev-parse HEAD)" == "$target" ]]
+  [[ -z "$(git -C "$live" status --porcelain)" ]]
+  [[ "$(cat "$live/other")" == other ]]
+  dot_result 0 "already at" "$check" update
+  [[ -L "$link" && "$(cat "$link")" == incoming ]]
+  [[ "$(stat -Lf '%i:%m' "$link")" == "$stamp" ]]
+}
+
+@test "live update leaves a matching Zed file and a feature branch alone" {
+  match_zed
+  git -C "$REPO" switch -qc topic "$base"
+  echo private > "$REPO/$zed"
+  updated
+  [[ "$(git -C "$REPO" branch --show-current)" == topic ]]
+  [[ "$(git -C "$REPO" rev-parse HEAD)" == "$base" ]]
+  [[ "$(cat "$REPO/$zed")" == private ]]
+}
+
+@test "live update handles matching literal paths with glob characters and a newline" {
+  fixture
+  echo incoming > "$live/$unusual"
+  echo incoming > "$REPO/$unusual"
+  echo other > "$REPO/"$'config/abc with space\nfile'
+  publish
+  dot_result 0 "moved the live copy" "$check" update
+  [[ "$(cat "$live/$unusual")" == incoming ]]
+  [[ -z "$(git -C "$live" status --porcelain)" ]]
+}
+
+@test "live update preserves an edit made after preparing the index" {
+  match_zed
+  echo edit > "$HOME/interrupt"
+  refuses "live copy"
+  [[ "$(cat "$link")" == late ]]
+}
+
+@test "live update recovers after a lock interrupts a matching Zed update" {
+  match_zed
+  echo lock > "$HOME/interrupt"
+  lock="$(git -C "$live" rev-parse --git-path index).lock"
+  dot_result 1 "staged" "" update
+  [[ "$(cat "$lock")" == busy ]]
+  [[ "$(git -C "$live" rev-parse HEAD)" == "$base" ]]
+  [[ "$(git -C "$live" diff --cached --name-only)" == "$zed" ]]
+  [[ "$(git -C "$live" show ":$zed")" == incoming ]]
+  [[ "$(stat -Lf '%i:%m' "$link")" == "$stamp" ]]
+  # Only the fixture that owns the lock releases it.
+  rm "$lock" "$HOME/interrupt"
+  refuses staged
+  git -C "$live" restore --staged -- "$zed"
+  updated
 }

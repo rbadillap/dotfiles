@@ -10,10 +10,13 @@
 # show what the new version would change. It never applies anything: run dot
 # apply when you're ready.
 #
-# It leaves the live copy as it is when a file in it was changed (an app
-# writing its settings through a link, say) and main doesn't have that change
-# yet: bring it into the repo first. It also refuses when main doesn't build
-# on the live copy's commit (rewritten history).
+# An app edit (such as Zed settings) can stay in place if main already
+# has it. Otherwise bring it into the repo and merge it first. Staged or
+# untracked files, failed inspections and rewritten history stop the update.
+#
+# After an interruption, wait for Git to finish. Review status --short in
+# ~/.local/share/dotfiles/live. Only for a confirmed update entry, run
+# git restore --staged -- <path> there before retrying. Keep locks intact.
 #
 # EXIT CODES
 #   0  the live copy is at main, and dot check found nothing to change
@@ -26,6 +29,25 @@ stop_update() {
   exit 1
 }
 
+# Prepare or undo only the entries identified before checkout. Never copy
+# the working files into the index or write the index back to disk files.
+restore_entries() {
+  git --literal-pathspecs restore --staged --source="$1" \
+    --pathspec-from-file="$paths" --pathspec-file-nul
+}
+
+checkout_failed() {
+  if [ -n "$paths" ]; then
+    # Only undo entries that still match what we prepared at the old HEAD.
+    if [ "$(git rev-parse --verify HEAD)" != "$have" ] ||
+       ! xargs -0 git --literal-pathspecs diff --cached --quiet "$want" -- < "$paths" ||
+       ! restore_entries "$have"; then
+      stop_update "update interrupted. Leave locks alone and review staged paths before unstaging anything"
+    fi
+  fi
+  stop_update "couldn't move the live copy. Check for new edits or a Git lock"
+}
+
 # Keep the temporary path list local to this step, even when main execs check.
 advance_live() (
   cd "$DOT_LIVE" || stop_update "live copy unverified"
@@ -36,6 +58,7 @@ advance_live() (
     stop_update "origin's main doesn't build on the live copy's commit or ancestry is unverified"
   count=$(git rev-list --count "$have..$want") || stop_update "commit count unverified"
 
+  paths=
   changes=$(git --no-optional-locks status --porcelain --untracked-files=all) ||
     stop_update "live status unverified"
   if [ -n "$changes" ]; then
@@ -50,15 +73,21 @@ advance_live() (
     [ -s "$paths" ] || stop_update "local edits unverified"
     xargs -0 git --literal-pathspecs diff --quiet "$want" -- < "$paths" ||
       stop_update "local edits differ from main or are unverified. Bring them into the repo first"
-    git checkout -q -- .
+    git diff --cached --quiet "$have" -- || stop_update "index changed or unverified"
+    restore_entries "$want" || stop_update "couldn't prepare matching changes in the index"
   fi
 
   if [ "$have" = "$want" ]; then
     echo "dot update: the live copy is already at $short" >&2
   else
-    git checkout -q --detach --no-overwrite-ignore "$want" || stop_update "couldn't move the live copy"
+    git diff --quiet -- || checkout_failed
+    git checkout -q --detach --no-overwrite-ignore "$want" || checkout_failed
     echo "dot update: moved the live copy to $short ($count new commit(s))" >&2
   fi
+  changes=$(git --no-optional-locks status --porcelain --untracked-files=all) ||
+    stop_update "final live status unverified"
+  [ -z "$changes" ] && [ "$(git rev-parse --verify HEAD)" = "$want" ] ||
+    stop_update "live copy changed during update or revision unverified"
 )
 
 # All of it in a function, run on the last line: moving the live copy can

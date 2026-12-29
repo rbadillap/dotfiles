@@ -65,6 +65,14 @@ The human's step, never yours:
 A preference with no setting yet means adding one to the repo: follow its
 `AGENTS.md`.
 
+## If dot update stops
+
+An app edit already on main can stay in place. Otherwise preserve the file
+and inspect `git -C ~/.local/share/dotfiles/live status --short`. Keep Git
+locks and staged work intact. For an interrupted update, confirm the
+affected paths with the user before unstaging anything. See
+`$DOT_ROOT/docs/02-get-started/05-stay-up-to-date.mdx` for recovery.
+
 ## Inconclusive checks
 
 A `?` on a required setting means dot could not verify it. Check the
