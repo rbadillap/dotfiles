@@ -123,6 +123,36 @@ as findings are fixed. Review changed lines even when counts match.
   SC2012, SC2035, SC2046, SC2086 and SC2295 flag filename handling, splitting
   and patterns. Keep those existing sites visible for separate review.
 
+## Verify Mac setup
+
+After merging an installer change, open **Actions → Verify Mac setup →
+Run workflow** and select `main`. Or run this from the public repo.
+
+```sh
+gh workflow run verify-mac-setup.yml --ref main
+```
+
+The [manual job](../.github/workflows/verify-mac-setup.yml) runs only on
+GitHub-hosted macOS. It needs the runner's Homebrew and Command Line Tools.
+Keep [the script](verify-mac-setup) off personal machines. It starts with
+an empty home and uses the installer from the dispatched commit.
+
+1. Clone the public repo over HTTPS. Expect setup to stop for a missing
+   `dot.toml` before creating the live copy.
+2. Run `dot conf restore` with the [test double](mocks/system) serving
+   `dot.toml.example`. Compare the restored file and its checksum record.
+3. Resume with `--yes --no-apply` and repeat. Verify the live revision,
+   link, personal file, backup record and check report on both runs.
+
+Open the setup step to see the macOS version, revision and counts. A
+successful run verifies this recovery path. Missing apps or SSH keys can
+still produce differences or failed checks on the runner. The job keeps
+raw reports private. If main advances during a run, dispatch again from
+the new revision.
+
+The checklist below still covers installing prerequisites from scratch,
+real 1Password approval, applying settings and desktop behavior.
+
 ## Clean Mac or VM checklist
 
 Record the macOS version, dot commit, result and any blocked steps. Use a

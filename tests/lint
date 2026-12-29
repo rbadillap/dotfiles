@@ -3,7 +3,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 set -- bin/dot install.sh src/commands/* src/lib/*.sh src/settings/*.sh \
-  tests/run tests/lint tests/mocks/* tests/fixtures/*.sh
+  tests/run tests/lint tests/verify-mac-setup tests/mocks/* tests/fixtures/*.sh
 for file do /bin/sh -n "$file"; done
 for file in config/shell/*.zsh config/shell/isolated/*.zsh; do /bin/zsh -fn "$file"; done
 for file in tests/helpers/*.bash; do /bin/bash -n "$file"; done

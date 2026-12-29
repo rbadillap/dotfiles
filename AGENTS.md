@@ -142,7 +142,7 @@ changing access, migrating credentials or removing an integration.
 | `tests/`                 | isolated Bats suite, fixtures and mocks. See [tests/README.md](tests/README.md) |
 | `skills/`                | Agent Skills for agents outside this repo (skills.sh layout) |
 | `plugin.json`            | the repo as an Agent Plugin (spec 1.0.0): the `dot` skill; bump `version` when the skill changes |
-| `.github/workflows/`     | `tests.yml` checks shell code and docs on PRs. `agent-plugins.yml` validates `plugin.json` |
+| `.github/workflows/`     | `tests.yml` checks shell code and docs on PRs. `agent-plugins.yml` validates `plugin.json`. `verify-mac-setup.yml` runs only on manual dispatch |
 
 `src/` is the engine. `config/` is what the owner wants on the Mac and holds
 nothing personal; `dot.toml` holds who they are (names, identities,
@@ -360,6 +360,9 @@ back (Zed: plain JSON, no comments).
 - Use `sh install.sh --dry-run` and `./tests/run '^installer|^restore'`.
   A temporary HOME alone still exposes host tools. Reserve real installs
   for a disposable Mac or VM as described in tests/README.md.
+- Run [Verify Mac setup](tests/README.md#verify-mac-setup) manually on
+  GitHub-hosted macOS from main. Keep the public clone, synthetic restore
+  and `--no-apply` boundary. Never run the runner script on a personal Mac.
 
 ## Definition of Done
 

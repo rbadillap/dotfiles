@@ -41,7 +41,8 @@ More in [Agents](docs/06-agents/index.mdx).
 
 ## Tests
 
-[Run the isolated regression suite](tests/README.md).
+[Run the isolated regression suite](tests/README.md) or
+[verify setup on GitHub Actions](tests/README.md#verify-mac-setup).
 
 ## License
 
