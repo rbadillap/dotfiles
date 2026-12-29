@@ -11,12 +11,19 @@ link() {
   live_exists || { fail "link: no live copy at ~/.local/share/dotfiles/live; run dot update"; return; }
   [ -e "$src" ] || { fail "link: $1 isn't in the live copy (merged to main, then dot update?)"; return; }
   if [ -L "$target" ]; then
-    have="link to $(readlink "$target" | sed "s#^$HOME#~#")"
-    [ "$(readlink "$target")" = "$src" ] && return 0
-  elif [ -e "$target" ]; then
+    destination=$(readlink "$target" 2>/dev/null) || {
+      unverified "Cannot inspect link for $1" "Check read access to the link." "link update"
+      return
+    }
+    [ "$destination" = "$src" ] && return 0
+    have="link to $(printf %s "$destination" | sed "s#^$HOME#~#")"
+  elif [ -f "$target" ]; then
     have="a file"
-  else
+  elif file_absent "$target"; then
     have="missing"
+  else
+    unverified "Cannot inspect target for $1" "Check the file type and directory access." "link update"
+    return
   fi
 
   if [ "$DOT_MODE" = apply ]; then

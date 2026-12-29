@@ -29,7 +29,9 @@ repo. When you change a setting in Zed, Zed writes it there; `dot check`
 names the file, and you bring the change into your repo or drop it
 ([Changes you make on the Mac](../02-get-started/05-stay-up-to-date.mdx#changes-you-make-on-the-mac)).
 If a settings file already exists, `apply` keeps it as
-`settings.json.backup`.
+`settings.json.backup`. If dot cannot inspect the existing link, it
+reports `?` and leaves the link alone. Check the link and directory
+permissions before trying again.
 
 Keep `settings.json` plain JSON without comments: Zed rewrites the file on
 every change and doesn't keep comments in place.

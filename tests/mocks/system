@@ -9,6 +9,29 @@ deny() {
 }
 case $0 in "$HOME/guards/"*) deny "$@" ;; esac
 case "$tool $*" in
+  'varlock telemetry disable'|'varlock telemetry enable')
+    echo "$*" >> "$HOME/effects"
+    disabled=false
+    if [ "$2" = disable ]; then disabled=true; fi
+    printf '{"telemetryDisabled":%s}\n' "$disabled" > "$HOME/.config/varlock/config.json" ;;
+  'brew list --formula -1'|'brew list --cask -1'|'brew tap')
+    list=${2:-tap}; list=${list#--}
+    if [ -f "$HOME/fail-$list" ]; then
+      echo PRIVATE_FIXTURE
+      echo PRIVATE_FIXTURE >&2
+      exit 1
+    fi
+    if [ -f "$HOME/$list" ]; then cat "$HOME/$list"; fi ;;
+  'brew tap dmno-dev/tap')
+    echo "$*" >> "$HOME/effects"
+    if [ -f "$HOME/refuse" ]; then echo PRIVATE_FIXTURE >&2; exit 1; fi
+    echo "$2" >> "$HOME/tap" ;;
+  'brew install --quiet --formula gh'|'brew install --quiet --formula dmno-dev/tap/varlock')
+    echo "$*" >> "$HOME/effects"
+    echo "${4##*/}" >> "$HOME/formula" ;;
+  'brew install --quiet --cask --adopt zed'|'brew install --quiet --cask --adopt docker-desktop')
+    echo "$*" >> "$HOME/effects"
+    echo "$5" >> "$HOME/cask" ;;
   'shasum -a 256'|'shasum -a 256 '*)
     if [ -f "$HOME/bad-hash" ]; then echo PRIVATE_FIXTURE >&2; exit 1; fi
     printf '%064d  -\n' 1 ;;
@@ -20,11 +43,21 @@ case "$tool $*" in
     echo "$2" >> "$HOME/effects"
     if [ -f "$HOME/refuse" ]; then echo PRIVATE_FIXTURE >&2; exit 1; fi ;;
   'ssh-add -L') echo 'ssh-ed25519 TESTPUBLIC fixture' ;;
-  'scutil --get ComputerName') echo old ;;
+  'scutil --get ComputerName')
+    if [ -f "$HOME/ComputerName" ]; then cat "$HOME/ComputerName"; else echo old; fi ;;
   'scutil --get HostName')
+    if [ -f "$HOME/HostName" ]; then cat "$HOME/HostName"; exit 0; fi
     if [ -f "$HOME/absent" ]; then exit 1; fi
     echo PRIVATE_FIXTURE >&2; exit 2 ;;
-  'sudo scutil --set '*) echo "$*" >> "$HOME/effects" ;;
+  'sudo scutil --set ComputerName test-mac'|'sudo scutil --set HostName test-mac')
+    echo "$*" >> "$HOME/effects"
+    echo "$4" > "$HOME/$3" ;;
+  "chmod 600 $HOME/.ssh/config")
+    echo 'chmod ssh' >> "$HOME/effects"
+    /bin/chmod "$@" ;;
+  "mv $HOME/.config/zed/settings.json $HOME/.config/zed/settings.json.backup")
+    echo 'backup zed' >> "$HOME/effects"
+    /bin/mv "$@" ;;
   'plutil -extract System.System xml1 -o - /Library/Preferences/SystemConfiguration/preferences.plist')
     echo '<plist><dict/></plist>' ;;
   'scutil --get LocalHostName') echo 'test-mac' ;;

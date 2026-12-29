@@ -10,21 +10,25 @@ setup() {
   # Stage only known inputs. Never copy the checkout or dereference a link.
   cd "$tests/.." || return 1
   for file in bin src src/{commands,lib,settings} tests tests/{fixtures,mocks} \
-              bin/dot src/commands/dot-{conf-backup,check,apply,update,help,__complete} src/lib/tiles.awk src/lib/{conf,defaults,scutil,file,gitconfig,hammerspoon,keys,link,live,output,run}.sh \
-              src/lib/{op,gh,ssh}.sh src/settings/{system,git,dock,gh,github,hammerspoon,mise,op,windows}.sh tests/fixtures/* tests/mocks/system \
+              bin/dot src/commands/dot-{conf-backup,check,apply,update,help,__complete} src/lib/tiles.awk src/lib/{shquote,conf,defaults,scutil,file,gitconfig,hammerspoon,keys,link,live,output,run}.sh \
+              src/lib/{brew,varlock,op,gh,ssh}.sh src/settings/{zed,ssh,shell,varlock,brew,containers,system,git,dock,gh,github,hammerspoon,mise,op,windows}.sh tests/fixtures/* tests/mocks/system \
               config config/shell config/shell/op.zsh config/shell/isolated config/shell/isolated/op.zsh \
               config/windows.conf config/home config/home/.hammerspoon config/home/.hammerspoon/*.lua; do
     if [[ -L "$file" ]]; then echo "Refusing symlink: $file"; return 1; fi
   done
   cp src/commands/dot-{conf-backup,check,apply,update,help,__complete} "$REPO/src/commands"
-  cp src/lib/tiles.awk src/lib/{conf,defaults,scutil,file,gitconfig,hammerspoon,keys,link,live,output,run}.sh "$REPO/src/lib"
-  cp src/settings/{system,git,dock,gh,github,hammerspoon,mise,op,windows}.sh "$FIXTURES/example.sh" "$REPO/src/settings"
+  cp src/lib/tiles.awk src/lib/{shquote,conf,defaults,scutil,file,gitconfig,hammerspoon,keys,link,live,output,run}.sh "$REPO/src/lib"
+  cp src/settings/{zed,ssh,shell,varlock,brew,containers,system,git,dock,gh,github,hammerspoon,mise,op,windows}.sh "$FIXTURES/example.sh" "$REPO/src/settings"
   cp src/settings/op.sh "$REPO/src/settings"
   cp src/lib/ssh.sh "$REPO/src/lib"
   # Simulate a terminal in explicit fixture cases. Keep agent detection intact.
   # shellcheck disable=SC2016
   sed 's|\[ -t 0 \]|[ -f "$HOME/terminal" ]|; s|\[ -t 2 \]|false|' src/lib/gh.sh > "$REPO/src/lib/gh.sh"
   sed 's|/usr/bin/jq |jq |g' src/lib/op.sh > "$REPO/src/lib/op.sh"
+  # Keep Homebrew's fallback and metadata lookup inside the fixture.
+  # shellcheck disable=SC2016
+  sed 's|/opt/homebrew/bin|$HOME/brew/bin|g; s|/usr/bin/jq|jq|g' src/lib/brew.sh > "$REPO/src/lib/brew.sh"
+  sed 's|/usr/bin/jq |jq |g' src/lib/varlock.sh > "$REPO/src/lib/varlock.sh"
   cp "$FIXTURES/settings.toml" "$REPO/dot.toml"
   cp "$FIXTURES/dock.conf" "$REPO/config"
   mkdir -p "$REPO/config/shell/isolated"
@@ -50,7 +54,7 @@ setup() {
   cp tests/mocks/system "$HOME/system"
   [[ -x "$HOME/system" ]] || { echo "tests/mocks/system must be executable"; return 1; }
   for tool in mv shasum defaults plutil chmod killall pgrep sleep mise sudo security op brew open curl \
-              ssh ssh-add id git gh vercel jq wget scutil launchctl osascript; do
+              ssh ssh-add id git gh vercel varlock jq wget scutil launchctl osascript; do
     ln -s ../system "$HOME/guards/$tool"
   done
   echo 1 > "$HOME/autohide"

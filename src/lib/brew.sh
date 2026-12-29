@@ -16,27 +16,73 @@ brew_name() {
   esac
 }
 
+# Cache each query separately for this run. An empty list is valid. A
+# question mark cannot be a Homebrew name and marks a failed inspection.
+unset DOT_FORMULAS DOT_CASKS DOT_TAPS
+brew_inventory() {
+  case $1 in
+    formula)
+      if [ -z "${DOT_FORMULAS+x}" ]; then
+        DOT_FORMULAS=$("$brew" list --formula -1 2>/dev/null) || DOT_FORMULAS='?'
+      fi
+      inventory=$DOT_FORMULAS ;;
+    cask)
+      if [ -z "${DOT_CASKS+x}" ]; then
+        DOT_CASKS=$("$brew" list --cask -1 2>/dev/null) || DOT_CASKS='?'
+      fi
+      inventory=$DOT_CASKS ;;
+    tap)
+      if [ -z "${DOT_TAPS+x}" ]; then
+        DOT_TAPS=$("$brew" tap 2>/dev/null) || DOT_TAPS='?'
+      fi
+      inventory=$DOT_TAPS ;;
+  esac
+  [ "$inventory" != '?' ]
+}
+
+# Match a whole line literally, even when the name contains dots.
+brew_has() {
+  case "
+$inventory
+" in *"
+$1
+"*) return 0 ;; *) return 1 ;; esac
+}
+
 # brewpkg <formula|cask> <name>: installed, or installed on apply.
-# Installed packages are listed once per run and cached.
 brewpkg() {
   brew=$(brew_bin) || { fail "Homebrew isn't installed; run install.sh first"; return; }
-  if [ -z "${DOT_BREW_LIST:-}" ]; then
-    DOT_BREW_LIST=$("$brew" list --formula -1 2>/dev/null | sed 's/^/formula /'; "$brew" list --cask -1 2>/dev/null | sed 's/^/cask /')
-    DOT_BREW_LIST="$DOT_BREW_LIST
-"
-  fi
-  # brew list shows a tap's formulae by their short name (dmno-dev/tap/varlock → varlock).
-  case $DOT_BREW_LIST in *"$1 ${2##*/}
-"*) return 0 ;; esac
-
+  brew_inventory "$1" || {
+    unverified "brew $1 $2" "Check brew list --$1 in your terminal." "installation"
+    return
+  }
+  # Homebrew lists a tap's packages by short name.
+  brew_has "${2##*/}" && return 0
+  case $2 in
+    */*/*)
+      brew_inventory tap || {
+        unverified "brew $1 $2" "Could not verify the tap. Check brew tap." "installation"
+        return
+      }
+      if [ "$DOT_MODE" = apply ] && ! brew_has "${2%/*}"; then
+        fail "brew $1 $2 needs the tap ${2%/*} first"
+        return
+      fi ;;
+  esac
   if [ "$DOT_MODE" = apply ]; then
     # --adopt: an app already installed by hand (same version) becomes managed
     # by Homebrew instead of failing with "already an App".
     adopt=; [ "$1" = cask ] && adopt=--adopt
-    if ! out=$(HOMEBREW_NO_ENV_HINTS=1 "$brew" install --quiet "--$1" $adopt "$2" 2>&1 </dev/null); then
-      fail "brew install --$1 $2 failed: $(printf %s "$out" | grep -m1 '^Error' || printf %s "$out" | tail -1)"
+    if ! HOMEBREW_NO_ENV_HINTS=1 "$brew" install --quiet "--$1" $adopt "$2" </dev/null >/dev/null 2>&1; then
+      fail "brew install --$1 $2 failed"
       return
     fi
+    case $1 in
+      formula) DOT_FORMULAS="$DOT_FORMULAS
+${2##*/}" ;;
+      cask) DOT_CASKS="$DOT_CASKS
+${2##*/}" ;;
+    esac
     DOT_CHANGED=1
   fi
   changed "brew $1 $2" "not installed" "installed"
@@ -46,9 +92,15 @@ brewpkg() {
 # and casks can be installed. Tapping means trusting that repository's code.
 brewtap() {
   brew=$(brew_bin) || { fail "Homebrew isn't installed; run install.sh first"; return; }
-  "$brew" tap 2>/dev/null | grep -qx "$1" && return 0
+  brew_inventory tap || {
+    unverified "brew tap $1" "Check brew tap in your terminal." "tap setup"
+    return
+  }
+  brew_has "$1" && return 0
   if [ "$DOT_MODE" = apply ]; then
-    out=$(HOMEBREW_NO_ENV_HINTS=1 "$brew" tap "$1" 2>&1 </dev/null) || { fail "brew tap $1 failed: $(printf %s "$out" | tail -1)"; return; }
+    HOMEBREW_NO_ENV_HINTS=1 "$brew" tap "$1" >/dev/null 2>&1 || { fail "brew tap $1 failed"; return; }
+    DOT_TAPS="$DOT_TAPS
+$1"
     DOT_CHANGED=1
   fi
   changed "brew tap $1" "not tapped" "tapped"

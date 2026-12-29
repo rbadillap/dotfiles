@@ -41,6 +41,11 @@ Then `dot apply apps` (or `packages`, `fonts`). An app you already installed
 by hand is adopted, as long as it's the same version; adopting may ask for
 your password.
 
+If Homebrew cannot list formulas, casks or taps, dot marks the affected
+settings with `?` and skips those installs. Other settings can still run.
+Check `brew list --formula`, `brew list --cask` or `brew tap` in your
+terminal. A package from a tap needs that tap in place before installation.
+
 `dot explain brew cask <name>` shows what a package is, its version, and
 whether it's installed.
 
