@@ -149,3 +149,21 @@ killall Dock" apply windows
   run grep -q pgrep "$HOME/calls"
   [ "$status" = 1 ]
 }
+
+@test "window Lua keeps working shortcuts after a rejected or throwing binding" {
+  windows
+  run isolated "$DOT_TEST_LUA" -E "$FIXTURES/windows.lua" "$REPO/config/home/.hammerspoon/windows.lua" "$config" bindings
+  [ "$status" = 0 ]
+}
+
+@test "window Lua checks Accessibility without prompting and keeps errors private" {
+  windows
+  run isolated "$DOT_TEST_LUA" -E "$FIXTURES/windows.lua" "$REPO/config/home/.hammerspoon/windows.lua" "$config" permission
+  [ "$status" = 0 ]
+}
+
+@test "window Lua explains missing and partially readable shortcut files" {
+  windows
+  run isolated "$DOT_TEST_LUA" -E "$FIXTURES/windows.lua" "$REPO/config/home/.hammerspoon/windows.lua" "$config" file
+  [ "$status" = 0 ]
+}

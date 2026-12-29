@@ -111,7 +111,9 @@ changing access, migrating credentials or removing an integration.
   Launch on Login through `hs.autoLaunch` and loads `windows.lua` for tiling.
   Share the read-only process probe between check and apply. Count declared
   shortcuts separately from active bindings. Only apply may open a stopped app. Keep IPC and
-  AppleScript access off. Pass shortcut values through a setting
+  AppleScript access off. Report binding failures in the Hammerspoon
+  console and check Accessibility without prompting. Test with the Lua
+  fixture before loading on a Mac. Pass shortcut values through a setting
   that writes a data file (like `~/.hammerspoon/tiles`), never Lua.
 - Document current behavior in usage guides. Keep target behavior and open
   decisions clearly labeled in Architecture. Put the history of a decision

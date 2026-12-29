@@ -65,6 +65,20 @@ before deciding whether to open anything:
       Look for Hammerspoon under your user in Activity Monitor.
 ```
 
+### Read the Hammerspoon console
+
+When Hammerspoon loads its configuration, it checks Accessibility without
+requesting permission. If the check is unavailable, the console reports
+that the result is unverified. A confirmed denial points to System Settings.
+
+A message such as `windows: Could not register cmd+opt+up` identifies the
+shortcut to investigate. Hammerspoon still tries the other combinations.
+Check for conflicting shortcuts before changing a binding. A read error or
+skipped entries can also explain partial loading. Check the file and links
+with `dot check windows`. After correcting the problem, choose **Reload
+Config** and retry the shortcut. Check the console for earlier Lua errors if
+the module never loaded.
+
 ## Once per Mac
 
 Hammerspoon needs **Accessibility** permission to move windows. Grant it

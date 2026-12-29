@@ -83,9 +83,12 @@ Use `dot check windows` to check settings and the current user's process.
 A stopped app or an inconclusive process lookup returns 1. Check Activity
 Monitor if the lookup fails. Leave the app alone during check. A running
 process and a count of configured shortcuts do not verify Accessibility,
-active bindings or window movement. An approved `dot apply windows`
-restarts it once after link or shortcut changes. With matching files, apply
-only opens a stopped app. The linked `init.lua` enables Launch on Login.
+active bindings or window movement. For a failed shortcut, check the
+Hammerspoon console for registration, file or permission errors.
+
+An approved `dot apply windows` restarts Hammerspoon once after link or
+shortcut changes. With matching files, apply only opens a stopped app.
+The linked `init.lua` enables Launch on Login.
 On the first update, choose **Reload Config** once if the app stayed open
 without restarting.
 Verify Open at Login, Accessibility and all six shortcuts with the human
