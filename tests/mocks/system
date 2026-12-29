@@ -43,11 +43,21 @@ case "$tool $*" in
     echo "$2" >> "$HOME/effects"
     if [ -f "$HOME/refuse" ]; then echo PRIVATE_FIXTURE >&2; exit 1; fi ;;
   'ssh-add -L') echo 'ssh-ed25519 TESTPUBLIC fixture' ;;
-  'scutil --get ComputerName') echo old ;;
+  'scutil --get ComputerName')
+    if [ -f "$HOME/ComputerName" ]; then cat "$HOME/ComputerName"; else echo old; fi ;;
   'scutil --get HostName')
+    if [ -f "$HOME/HostName" ]; then cat "$HOME/HostName"; exit 0; fi
     if [ -f "$HOME/absent" ]; then exit 1; fi
     echo PRIVATE_FIXTURE >&2; exit 2 ;;
-  'sudo scutil --set '*) echo "$*" >> "$HOME/effects" ;;
+  'sudo scutil --set ComputerName test-mac'|'sudo scutil --set HostName test-mac')
+    echo "$*" >> "$HOME/effects"
+    echo "$4" > "$HOME/$3" ;;
+  "chmod 600 $HOME/.ssh/config")
+    echo 'chmod ssh' >> "$HOME/effects"
+    /bin/chmod "$@" ;;
+  "mv $HOME/.config/zed/settings.json $HOME/.config/zed/settings.json.backup")
+    echo 'backup zed' >> "$HOME/effects"
+    /bin/mv "$@" ;;
   'plutil -extract System.System xml1 -o - /Library/Preferences/SystemConfiguration/preferences.plist')
     echo '<plist><dict/></plist>' ;;
   'scutil --get LocalHostName') echo 'test-mac' ;;

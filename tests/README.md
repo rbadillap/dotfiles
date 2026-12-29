@@ -73,6 +73,23 @@ config parser only on files in the isolated home, with system config disabled.
 The backup tests use synthetic document lists, the system JSON parser and a
 mock checksum command. Neither a real vault nor the Mac's settings are used.
 
+### Repeatable apply
+
+Run `./tests/run 'Homebrew|Varlock|scoped Zed|mixed settings|failed Zed|SSH .*link|SSH block'`.
+Use the same home for check, apply, check and apply again. Verify a matching
+run through both the effects log and the files. A successful exit alone can
+hide a rewrite or an unnecessary restart.
+
+| Settings | Observable behavior in the fixture |
+| --- | --- |
+| [Homebrew and containers](integration/brew.bats) | Independent formula, cask and tap lists, explicit tap before a dependent install, no repeat installs |
+| [Varlock](integration/varlock.bats) | System jq reads synthetic JSON. Only the mock CLI changes telemetry. Failed reads stay private. |
+| [Zed, shell, SSH, hostname and Dock](integration/repeat.bats) | Link targets and backups, preservation of manual text and modes, exact privileged calls and restarts, scoped changes after failed reads |
+
+Existing tests also cover Git, GitHub, plugins, backups, preferences and
+Hammerspoon. These cases exercise shared helpers. They do not cover every
+individual Mac preference or validate vendor behavior on a real machine.
+
 ## Reproduce CI
 
 [PR checks](../.github/workflows/tests.yml) run the same lint and test
@@ -105,6 +122,7 @@ granting access or restarting. Run only the relevant checks.
 
 | Area | Verify | Clean up |
 | --- | --- | --- |
+| Packages and telemetry | In a disposable setup, compare installed packages and the telemetry preference with the native tools. Verify a repeat apply skips installs and access requests. | Restore the disposable setup. |
 | Login and restart | With the app installed, check its login registration. Log out and back in or restart when relevant. Confirm it starts once without opening it manually. | Restore the original login item and running state. |
 | Shortcut changes | In a disposable Mac setup, remove a shortcut, apply windows and check that the foreground app receives it. Try a remaining shortcut. Rename and resize it, applying and testing each edit. | Restore the declarations, apply windows and verify both original bindings. |
 | Accessibility and shortcuts | With a movable window, have the user approve Accessibility for Hammerspoon if needed. Press a configured shortcut and verify the window lands at the declared position and size, including after login. | Restore the window and any temporary permission. |

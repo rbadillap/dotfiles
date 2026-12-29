@@ -5,17 +5,38 @@
 # file_block <path> <mode> <content>: <content> appears verbatim in <path>.
 # apply appends it (creating the file with <mode> if needed).
 file_block() {
-  if [ -f "$1" ] && FB_CONTENT=$3 awk 'BEGIN { RS = "\001"; c = ENVIRON["FB_CONTENT"] } index($0, c) { f = 1 } END { exit !f }' "$1"; then
-    return 0
+  label=$(printf %s "$1" | sed "s#^$HOME#~#")
+  if [ -f "$1" ]; then
+    # Report a missing block only after awk read the whole file successfully.
+    state=$(FB_CONTENT=$3 awk '
+      BEGIN { RS = "\001"; c = ENVIRON["FB_CONTENT"] }
+      index($0, c) { found = 1 }
+      END { print found ? "present" : "missing" }
+    ' "$1" 2>/dev/null) || state=unknown
+  elif file_absent "$1"; then
+    state=missing
+  else
+    state=unknown
   fi
+  case $state in
+    present) return 0 ;;
+    missing) ;;
+    *) unverified "Cannot inspect file block in $label" "Check read access and file links." "block update"; return ;;
+  esac
   if [ "$DOT_MODE" = apply ]; then
     mkdir -p "$(dirname "$1")"
-    if [ -s "$1" ] && [ -n "$(tail -c 1 "$1")" ]; then echo >> "$1"; fi
+    if [ -s "$1" ]; then
+      last=$(tail -c 1 "$1" 2>/dev/null) || {
+        unverified "Cannot inspect file block in $label" "Check read access." "block update"
+        return
+      }
+      if [ -n "$last" ]; then echo >> "$1"; fi
+    fi
     printf '%s\n' "$3" >> "$1"
     chmod "$2" "$1"
     DOT_CHANGED=1
   fi
-  changed "$(printf %s "$1" | sed "s#^$HOME#~#")" "block missing" "block added"
+  changed "$label" "block missing" "block added"
 }
 
 # file_managed_block <path> <mode> <content>: <content> starts with a line
