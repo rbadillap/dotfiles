@@ -13,7 +13,7 @@ op_cli_installed() (
 # them or requesting access to a vault, even during apply.
 op_plugin_setup() {
   for cli in op "$1"; do
-    op_cli_installed "$cli" || { fail "$cli is missing. Run dot apply packages"; return; }
+    op_cli_installed "$cli" || { fail "op plugin $1: $cli is missing. Run dot apply packages"; return; }
   done
 
   # A failed directory lookup can also make a file appear absent.

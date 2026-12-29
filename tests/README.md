@@ -144,11 +144,13 @@ an empty home and uses the installer from the dispatched commit.
 3. Resume with `--yes --no-apply` and repeat. Verify the live revision,
    link, personal file, backup record and check report on both runs.
 
-Open the setup step to see the macOS version, revision and counts. A
-successful run verifies this recovery path. Missing apps or SSH keys can
-still produce differences or failed checks on the runner. The job keeps
-raw reports private. If main advances during a run, dispatch again from
-the new revision.
+Open the setup step to compare the resume and repeat reports. Each shows
+the difference count and names any recognized failed or unverified checks.
+Missing apps or SSH keys can produce findings even when recovery succeeds.
+The [report](mac-setup-report.awk) prints fixed labels only. Unrecognized
+diagnostics count as `unidentified check` so paths, values and raw errors
+stay private. If main advances during a run, dispatch again from the new
+revision.
 
 The checklist below still covers installing prerequisites from scratch,
 real 1Password approval, applying settings and desktop behavior.

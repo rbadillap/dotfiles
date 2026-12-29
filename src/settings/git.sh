@@ -18,7 +18,7 @@ git_email() {
 # key (by item title). Signing asks for Touch ID. Also lets git verify
 # signatures locally (git log --show-signature).
 git_signing_key() {
-  key=$(ssh_pubkey "$*") || { git_unverified "SSH agent keys"; return; }
+  key=$(ssh_pubkey "$*") || { unverified "git signing-key" "Check access to the SSH agent." "Git signing changes"; return; }
   [ -n "$key" ] || { fail "git signing-key: check the SSH key title and agent access"; return; }
   git_read --global user.email || return 0
   # shellcheck disable=SC2154 # git_read sets git_value.
