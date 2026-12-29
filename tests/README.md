@@ -90,6 +90,15 @@ Existing tests also cover Git, GitHub, plugins, backups, preferences and
 Hammerspoon. These cases exercise shared helpers. They do not cover every
 individual Mac preference or validate vendor behavior on a real machine.
 
+### Installation and recovery
+
+Run `./tests/run '^installer|^restore'`. The [installer tests](integration/install.bats)
+substitute terminal input and prerequisite paths, guard the Homebrew bootstrap
+and replace the remote with a local bare origin. The clone runs the staged
+dispatcher, update, restore and check. Apply is a tripwire except in the
+explicit handoff test. [Restore tests](integration/restore.bats) use temporary
+files and real checksums with injected read, hash and record failures.
+
 ## Reproduce CI
 
 [PR checks](../.github/workflows/tests.yml) run the same lint and test
@@ -113,6 +122,29 @@ as findings are fixed. Review changed lines even when counts match.
 - SC1087 is a regex character class after a variable in `dot-secret-attach`.
   SC2012, SC2035, SC2046, SC2086 and SC2295 flag filename handling, splitting
   and patterns. Keep those existing sites visible for separate review.
+
+## Clean Mac or VM checklist
+
+Record the macOS version, dot commit, result and any blocked steps. Use a
+disposable Apple Silicon Mac or macOS VM with no personal folders mounted.
+Use a separate test account and a synthetic backup. Keep credentials, file
+contents and screenshots with personal data out of the report.
+
+1. Start clean. Save a snapshot if available. Follow
+   [Install](../docs/02-get-started/01-install.mdx) in Terminal. Verify
+   Command Line Tools, Homebrew and the HTTPS clone. Choose the wizard
+   with synthetic values and inspect the report before approving apply.
+2. Open a new terminal, check shell startup, run `dot doctor` and inspect
+   `dot check`. Confirm the live link and review any remaining differences.
+   Verify Accessibility and Hammerspoon startup. Test all six shortcuts
+   after signing back in and again after a restart.
+3. Return to the clean snapshot or a second disposable system. Follow
+   [recovery](../docs/02-get-started/02-your-values.mdx) with the test
+   account. Verify the 1Password sign-in, CLI approval and restore. Check
+   the file against the fixture privately, the live link and the local backup
+   result. Repeat setup with `--no-apply` and verify the file was preserved.
+4. Record manual results separately from CI. Sign out and discard the
+   disposable environment once approved.
 
 ## Opt-in checks on a real Mac
 

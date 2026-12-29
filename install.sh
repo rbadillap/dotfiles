@@ -44,7 +44,8 @@ Environment:
   NO_COLOR        disable colors
 
 For agents and CI (no terminal): run with --yes, plus --no-apply to review
-bin/dot check before applying. Installing Homebrew needs sudo; without a
+bin/dot check before applying. Without dot.toml, setup stops after the
+clone. Provide your values and rerun. Installing Homebrew needs sudo; without a
 terminal that only works if sudo needs no password, otherwise it stops early
 and says so. Exit codes: 0 done, 1 failed or stopped, 2 bad usage.
 EOF
@@ -55,14 +56,13 @@ EOF
 if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
   bold=$(printf '\033[1m') dim=$(printf '\033[2m') reset=$(printf '\033[0m')
   blue=$(printf '\033[34m') green=$(printf '\033[32m')
-  yellow=$(printf '\033[33m') red=$(printf '\033[31m')
+  red=$(printf '\033[31m')
 else
-  bold= dim= reset= blue= green= yellow= red=
+  bold='' dim='' reset='' blue='' green='' red=''
 fi
 
 step()  { printf '\n%s==>%s %s%s%s\n' "$blue" "$reset" "$bold" "$*" "$reset"; }
 info()  { printf '    %s\n' "$*"; }
-warn()  { printf '%sWarning:%s %s\n' "$yellow" "$reset" "$*" >&2; }
 abort() { printf '%sError:%s %s\n' "$red" "$reset" "$*" >&2; exit 1; }
 
 # run <command...>: show the command, run it, and name it if it fails.
@@ -262,9 +262,7 @@ personal_values() {
   if [ "$interactive" = 1 ]; then
     info "dot.toml holds your personal values (hostname, git identity, …)."
     case $(choose "    [r] restore from 1Password  [w] wizard  [m] I'll create it myself" r w m) in
-      r) if restore_conf; then return 0; fi
-         info "Continuing with the wizard instead."
-         wizard; return 0 ;;
+      r) restore_conf; return 0 ;;
       w) wizard; return 0 ;;
     esac
   fi
@@ -273,31 +271,20 @@ personal_values() {
   info "  cd $(tildify "$DOTFILES_DIR")"
   info "  cp dot.toml.example dot.toml"
   echo
-  info "Then run bin/dot check to see what would change, and bin/dot apply to apply it."
+  info "Then rerun install.sh to create the live copy and check this Mac."
   return 1
 }
 
-# restore_conf: download the dot.toml backup from 1Password (the Document
-# "dotfiles: dot.toml", saved by `dot conf backup`). Installs 1Password and
-# its CLI first, and waits while you sign in. Fails if you give up.
+# The checkout is available now. Use the same validation and local record
+# as an explicit restore. Never fall through to the wizard after a failure.
 restore_conf() {
   step "Restoring dot.toml from 1Password"
   run brew install --quiet --cask --adopt 1password 1password-cli
-  open -a 1Password
+  run open -a 1Password
   info "In 1Password: sign in, then turn on Settings → Developer →"
   info "Integrate with 1Password CLI. Then come back here."
-  while ask "    Ready to restore?" y; do
-    if op document get "dotfiles: dot.toml" --out-file "$DOTFILES_DIR/dot.toml" --force >/dev/null 2>&1; then
-      # Same record `dot conf backup` keeps (src/lib/op.sh), so check sees it as backed up.
-      state=${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles
-      mkdir -p "$state"
-      shasum -a 256 "$DOTFILES_DIR/dot.toml" | cut -d' ' -f1 > "$state/dotfiles-dot-toml.sha256"
-      info "Restored $(tildify "$DOTFILES_DIR/dot.toml")."
-      return 0
-    fi
-    warn "Couldn't read \"dotfiles: dot.toml\" from 1Password: not signed in yet, CLI integration off, or no backup."
-  done
-  return 1
+  ask "    Ready to restore?" y || abort "Restore cancelled."
+  run "$DOTFILES_DIR/bin/dot" conf restore
 }
 
 # wizard: ask for each value in dot.toml.example, defaulting to the example's.
@@ -326,9 +313,12 @@ hand_over() {
   # update makes the live copy (~/.local/share/dotfiles/live) at origin's
   # main, which ~/.zshrc and the links into ~ run, then runs dot check.
   step "Checking this Mac against config/"
-  if bin/dot update; then
+  # Only a completed check can offer apply. A failed fetch can also exit 1.
+  if DOT_INSTALL_CHECK=1 bin/dot update; then
     info "Nothing to change."
     return 0
+  elif [ "$?" != 3 ]; then
+    abort "Could not finish dot update and check. Nothing was applied."
   fi
   if [ "$no_apply" = 1 ]; then
     info "Stopped before applying (--no-apply). Review the above, then run bin/dot apply."
@@ -380,7 +370,8 @@ main() {
   trap cleanup EXIT
   install_brew
   get_repo
-  if personal_values; then hand_over; fi
+  personal_values
+  hand_over
   next_steps
 }
 

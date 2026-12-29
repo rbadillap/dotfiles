@@ -9,6 +9,14 @@ deny() {
 }
 case $0 in "$HOME/guards/"*) deny "$@" ;; esac
 case "$tool $*" in
+  'sudo -n -v') exit 1 ;;
+  'brew shellenv'|'stty -g'|'stty -icanon -echo min 1 time 0'|'stty ') : ;;
+  'brew install --quiet --cask --adopt 1password 1password-cli'|'open -a 1Password') : ;;
+  'dd bs=1 count=1')
+    keys=$(cat "$HOME/keys")
+    [ -n "$keys" ] || { echo n; deny "$@"; }
+    printf %s "${keys%"${keys#?}"}"
+    echo "${keys#?}" > "$HOME/keys" ;;
   'varlock telemetry disable'|'varlock telemetry enable')
     echo "$*" >> "$HOME/effects"
     disabled=false
@@ -32,7 +40,12 @@ case "$tool $*" in
   'brew install --quiet --cask --adopt zed'|'brew install --quiet --cask --adopt docker-desktop')
     echo "$*" >> "$HOME/effects"
     echo "$5" >> "$HOME/cask" ;;
+  'op document get dotfiles: dot.toml --out-file '*)
+    [ "$6" = --force ] && [ "$#" = 6 ] || deny "$@"
+    if [ -f "$HOME/denied" ] || [ ! -f "$HOME/document" ]; then echo PRIVATE_FIXTURE >&2; exit 1; fi
+    cat "$HOME/document" > "$5" ;;
   'shasum -a 256'|'shasum -a 256 '*)
+    if [ -f "$HOME/hash-output" ]; then cat "$HOME/hash-output"; exit 0; fi
     if [ -f "$HOME/bad-hash" ]; then echo PRIVATE_FIXTURE >&2; exit 1; fi
     printf '%064d  -\n' 1 ;;
   'op document list --format json')

@@ -6,7 +6,8 @@
 # Downloads "dotfiles: dot.toml" from 1Password (Touch ID). If you already
 # have a dot.toml that differs from the backup, it stops unless you pass
 # --force; the file it replaces is kept as dot.toml.before-restore.<date>,
-# a new one each time.
+# a new one each time. A failed checksum leaves both files alone. If saving
+# the local record fails after restoring, fix access and rerun without --force.
 #
 # FLAGS
 #   --force   Replace a dot.toml that differs from the backup
@@ -19,28 +20,65 @@ case ${1:-} in
 esac
 . "$DOT_ROOT/src/lib/op.sh"
 . "$DOT_ROOT/src/lib/conf.sh"
-# In the live copy, dot.toml links to the working copy's: write there.
+. "$DOT_ROOT/src/lib/file.sh"
+
+stop_restore() { echo "dot conf restore: $1" >&2; exit 1; }
+umask 077
+# Resolve the live copy's link before staging beside the destination.
 conf=$DOT_ROOT/dot.toml
-[ ! -L "$conf" ] || conf=$(readlink "$conf")
-tmp=$(mktemp); trap 'rm -f "$tmp"' EXIT
+if [ -L "$conf" ]; then
+  dest=$(readlink "$conf") || stop_restore "couldn't read the dot.toml link"
+  case $dest in /*) conf=$dest ;; *) conf=$DOT_ROOT/$dest ;; esac
+fi
+
+tmp=$(mktemp "$conf.restore.XXXXXXXX") || stop_restore "check access to the dot.toml directory"
+trap 'rm -f "$tmp"' EXIT
 op document get "dotfiles: dot.toml" --out-file "$tmp" --force >/dev/null 2>&1 ||
-  { echo "dot conf restore: couldn't read \"dotfiles: dot.toml\" from 1Password (signed in, CLI integration on, backup exists?)" >&2; exit 1; }
-conf_parse "$tmp" >/dev/null || { echo "dot conf restore: the backup isn't valid; nothing changed" >&2; exit 1; }
-if [ -f "$conf" ] && cmp -s "$tmp" "$conf"; then
+  stop_restore "couldn't read the backup. Check 1Password sign-in, CLI access and the document"
+values=$(conf_parse "$tmp" 2>/dev/null) && [ -n "$values" ] ||
+  stop_restore "the backup isn't valid. Nothing changed"
+op_checksum "$tmp" || stop_restore "couldn't verify the checksum. Nothing changed. Check shasum and retry dot conf restore"
+
+# A successful restore can repair a truncated old record, but never follow
+# a record link or assume an unreadable record is missing.
+backup_record=$(op_record "dotfiles: dot.toml") || stop_restore "couldn't locate the backup record"
+previous=
+if ! file_absent "$backup_record"; then
+  if [ ! -f "$backup_record" ] || [ -L "$backup_record" ] ||
+     ! previous=$(cat "$backup_record" 2>/dev/null); then
+    stop_restore "check access to the local backup record"
+  fi
+fi
+
+# Check the destination after waiting for 1Password.
+match=0
+if ! file_absent "$conf"; then
+  [ -f "$conf" ] && [ ! -L "$conf" ] || stop_restore "check the dot.toml file and its links"
+  if cmp -s "$tmp" "$conf"; then
+    match=1
+  elif [ "$?" != 1 ]; then
+    stop_restore "couldn't compare dot.toml. Check read access"
+  fi
+fi
+if [ "$match" = 1 ]; then
   echo "dot conf restore: dot.toml already matches the backup" >&2
-elif [ -f "$conf" ] && [ "$force" != 1 ]; then
-  echo "dot conf restore: your dot.toml differs from the backup. Run with --force to replace it (it's kept as dot.toml.before-restore.<date>)." >&2
-  exit 1
 else
   if [ -f "$conf" ]; then
-    # noclobber: an existing backup is never overwritten, even by --force.
-    backup=$conf.before-restore.$(date +%Y%m%d-%H%M%S)
-    (set -C; cat "$conf" > "$backup") 2>/dev/null ||
-      { echo "dot conf restore: couldn't keep your dot.toml as $(basename "$backup"); nothing changed" >&2; exit 1; }
-    echo "dot conf restore: your previous dot.toml is kept as $(basename "$backup")" >&2
+    [ "$force" = 1 ] || stop_restore "your dot.toml differs from the backup. Review it before using --force"
+    backup=$(mktemp "$conf.before-restore.$(date +%Y%m%d-%H%M%S).XXXXXXXX") ||
+      stop_restore "couldn't create a previous copy. Nothing changed"
+    if ! cat "$conf" > "$backup" || ! cmp -s "$conf" "$backup"; then
+      rm -f "$backup"
+      stop_restore "couldn't keep a previous copy. Nothing changed"
+    fi
+    echo "dot conf restore: your previous dot.toml is kept as ${backup##*/}" >&2
   fi
-  cp "$tmp" "$conf"
+  chmod 600 "$tmp"
+  mv -f "$tmp" "$conf" || stop_restore "couldn't replace dot.toml"
   echo "dot conf restore: restored dot.toml from 1Password" >&2
 fi
-mkdir -p "$DOT_STATE"
-shasum -a 256 "$conf" | cut -d' ' -f1 > "$(op_record "dotfiles: dot.toml")"
+
+# A retry with identical contents only needs to finish the record.
+# shellcheck disable=SC2154
+[ "$previous" = "$backup_hash" ] || op_save_record ||
+  stop_restore "dot.toml matches the backup but the local record could not be saved. Fix state directory access and retry dot conf restore without --force"

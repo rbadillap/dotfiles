@@ -32,13 +32,14 @@ and changes nothing until you confirm. Questions take a single keypress:
    `/usr/bin/git` is only a stub that asks to install them.
 3. **Clones your repo** over HTTPS into `~/code/<you>/dotfiles`. Every repo
    lives at `~/code/<owner>/<repo>`, mirroring GitHub.
-4. **Creates `dot.toml`**, your personal values ([next page](./02-your-values.mdx)),
-   then runs `dot check` and asks before `dot apply`
-   ([Check and apply](./03-check-and-apply.mdx)).
+4. **Creates or restores `dot.toml`**, your personal values
+   ([next page](./02-your-values.mdx)). It keeps an existing file.
+5. **Runs `bin/dot update`** to create the [live copy](./05-stay-up-to-date.mdx#the-live-copy)
+   and run `dot check` from it. Review the report before
+   [applying settings](./03-check-and-apply.mdx).
 
-Every step is skipped when it's already done, so rerunning is safe; after a
-failure, it says which step failed and a rerun continues from there. Only
-Apple Silicon Macs are supported, as with current Homebrew.
+The installer supports Apple Silicon Macs. Rerunning it checks prerequisites
+again and updates the existing clone.
 
 | Option       | Does                                              |
 |--------------|---------------------------------------------------|
@@ -47,9 +48,23 @@ Apple Silicon Macs are supported, as with current Homebrew.
 | `--no-apply` | stops after `dot check`                           |
 | `--help`     | usage                                             |
 
-Pass options after `--`: `sh -c "$(curl …)" -- --dry-run`. An agent runs
-`sh install.sh --yes --no-apply` and shows you the check before anything is
-applied.
+Pass options after `--` when running the downloaded script, for example
+`sh -c "$(curl …)" -- --dry-run`. To review changes from a local installer,
+run `sh install.sh --yes --no-apply`. This can install Homebrew and clone
+the repo. Only `--dry-run` stops before setup. Without a terminal, Homebrew
+installation needs sudo access that works without a password.
+
+### Resume after a stop
+
+- Without a terminal, a missing `dot.toml` stops setup after cloning. In
+  the clone, create it [by hand or from a backup](./02-your-values.mdx#create-it).
+  For guided recovery, rerun interactively and choose `r`.
+- If a restore was cancelled or failed, check the
+  [recovery steps](./02-your-values.mdx#if-the-backup-cannot-be-verified)
+  before continuing. The wizard only runs when you choose it.
+- If the update stopped before the check finished, fix the reported problem
+  first. Rerun the installer with the same repo and `--no-apply` to review
+  the result. Keep your working copy and personal values.
 
 ## 3. Open a new terminal
 

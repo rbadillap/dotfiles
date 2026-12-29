@@ -1,6 +1,5 @@
 bin/dot SC2012 1
 bin/dot SC2046 1
-install.sh SC1007 6
 install.sh SC2016 1
 install.sh SC2024 1
 install.sh SC2088 1
