@@ -11,20 +11,23 @@ setup() {
   cd "$tests/.." || return 1
   for file in bin src src/{commands,lib,settings} tests tests/{fixtures,mocks} \
               bin/dot src/commands/dot-{conf-backup,check,apply,update,help,__complete} src/lib/tiles.awk src/lib/{conf,defaults,scutil,file,gitconfig,hammerspoon,keys,link,live,output,run}.sh \
-              src/lib/{op,gh,ssh}.sh src/settings/{system,git,dock,gh,github,hammerspoon,mise,op,windows}.sh tests/fixtures/* tests/mocks/system \
+              src/lib/{brew,op,gh,ssh}.sh src/settings/{brew,containers,system,git,dock,gh,github,hammerspoon,mise,op,windows}.sh tests/fixtures/* tests/mocks/system \
               config config/shell config/shell/op.zsh config/shell/isolated config/shell/isolated/op.zsh \
               config/windows.conf config/home config/home/.hammerspoon config/home/.hammerspoon/*.lua; do
     if [[ -L "$file" ]]; then echo "Refusing symlink: $file"; return 1; fi
   done
   cp src/commands/dot-{conf-backup,check,apply,update,help,__complete} "$REPO/src/commands"
   cp src/lib/tiles.awk src/lib/{conf,defaults,scutil,file,gitconfig,hammerspoon,keys,link,live,output,run}.sh "$REPO/src/lib"
-  cp src/settings/{system,git,dock,gh,github,hammerspoon,mise,op,windows}.sh "$FIXTURES/example.sh" "$REPO/src/settings"
+  cp src/settings/{brew,containers,system,git,dock,gh,github,hammerspoon,mise,op,windows}.sh "$FIXTURES/example.sh" "$REPO/src/settings"
   cp src/settings/op.sh "$REPO/src/settings"
   cp src/lib/ssh.sh "$REPO/src/lib"
   # Simulate a terminal in explicit fixture cases. Keep agent detection intact.
   # shellcheck disable=SC2016
   sed 's|\[ -t 0 \]|[ -f "$HOME/terminal" ]|; s|\[ -t 2 \]|false|' src/lib/gh.sh > "$REPO/src/lib/gh.sh"
   sed 's|/usr/bin/jq |jq |g' src/lib/op.sh > "$REPO/src/lib/op.sh"
+  # Keep Homebrew's fallback and metadata lookup inside the fixture.
+  # shellcheck disable=SC2016
+  sed 's|/opt/homebrew/bin|$HOME/brew/bin|g; s|/usr/bin/jq|jq|g' src/lib/brew.sh > "$REPO/src/lib/brew.sh"
   cp "$FIXTURES/settings.toml" "$REPO/dot.toml"
   cp "$FIXTURES/dock.conf" "$REPO/config"
   mkdir -p "$REPO/config/shell/isolated"

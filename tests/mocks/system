@@ -9,6 +9,24 @@ deny() {
 }
 case $0 in "$HOME/guards/"*) deny "$@" ;; esac
 case "$tool $*" in
+  'brew list --formula -1'|'brew list --cask -1'|'brew tap')
+    list=${2:-tap}; list=${list#--}
+    if [ -f "$HOME/fail-$list" ]; then
+      echo PRIVATE_FIXTURE
+      echo PRIVATE_FIXTURE >&2
+      exit 1
+    fi
+    if [ -f "$HOME/$list" ]; then cat "$HOME/$list"; fi ;;
+  'brew tap dmno-dev/tap')
+    echo "$*" >> "$HOME/effects"
+    if [ -f "$HOME/refuse" ]; then echo PRIVATE_FIXTURE >&2; exit 1; fi
+    echo "$2" >> "$HOME/tap" ;;
+  'brew install --quiet --formula gh'|'brew install --quiet --formula dmno-dev/tap/varlock')
+    echo "$*" >> "$HOME/effects"
+    echo "${4##*/}" >> "$HOME/formula" ;;
+  'brew install --quiet --cask --adopt zed'|'brew install --quiet --cask --adopt docker-desktop')
+    echo "$*" >> "$HOME/effects"
+    echo "$5" >> "$HOME/cask" ;;
   'shasum -a 256'|'shasum -a 256 '*)
     if [ -f "$HOME/bad-hash" ]; then echo PRIVATE_FIXTURE >&2; exit 1; fi
     printf '%064d  -\n' 1 ;;
