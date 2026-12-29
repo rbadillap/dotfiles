@@ -9,6 +9,16 @@ deny() {
 }
 case $0 in "$HOME/guards/"*) deny "$@" ;; esac
 case "$tool $*" in
+  'shasum -a 256'|'shasum -a 256 '*)
+    if [ -f "$HOME/bad-hash" ]; then echo PRIVATE_FIXTURE >&2; exit 1; fi
+    printf '%064d  -\n' 1 ;;
+  'op document list --format json')
+    if [ -f "$HOME/denied" ]; then echo PRIVATE_FIXTURE >&2; exit 1; fi
+    cat "$HOME/list" ;;
+  "op document create ${DOT_ROOT:-}/dot.toml --title dotfiles: dot.toml --tags dotfiles"|\
+  "op document edit fixture123 ${DOT_ROOT:-}/dot.toml")
+    echo "$2" >> "$HOME/effects"
+    if [ -f "$HOME/refuse" ]; then echo PRIVATE_FIXTURE >&2; exit 1; fi ;;
   'ssh-add -L') echo 'ssh-ed25519 TESTPUBLIC fixture' ;;
   'scutil --get ComputerName') echo old ;;
   'scutil --get HostName')

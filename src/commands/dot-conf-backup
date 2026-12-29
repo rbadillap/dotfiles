@@ -7,9 +7,13 @@
 # never backed up or restored doesn't replace an existing backup, since its
 # dot.toml could be the installer's defaults: restore first, or use --force.
 #
+# A failed lookup or an ambiguous document stops the backup. Check the
+# local record and the active 1Password account before trying again.
+#
 # FLAGS
 #   --force   Replace the backup even if this Mac never restored it
 set -eu
+DOT_FORCE=0
 case ${1:-} in
   '') ;;
   --force) [ $# -eq 1 ] || { echo "dot conf backup: too many arguments" >&2; exit 2; }; DOT_FORCE=1 ;;

@@ -111,7 +111,13 @@ run() {
 # backup in 1Password must follow it; dot conf backup updates it.
 conf_backup_status() {
   begin_setting "dot.toml backup"
-  case $(op_backup_state "dotfiles: dot.toml" "$DOT_ROOT/dot.toml") in
+  if ! op_backup_state "dotfiles: dot.toml" "$DOT_ROOT/dot.toml"; then
+    op_backup_unverified
+    end_setting
+    return
+  fi
+  # shellcheck disable=SC2154 # Set by op_backup_state.
+  case $backup_state in
     changed) changed "1Password \"dotfiles: dot.toml\"" "changed since the last backup" "run: dot conf backup" ;;
     never)   changed "1Password \"dotfiles: dot.toml\"" "not backed up from this Mac" "run: dot conf backup, or dot conf restore" ;;
   esac
