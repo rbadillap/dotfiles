@@ -1,0 +1,67 @@
+#!/bin/sh
+# Exercise the public installer on disposable hardware. Host tools remain
+# reachable even with a temporary HOME, so refuse local and self-hosted runs.
+set -eu
+fail() { echo "Mac setup: $*" >&2; exit 1; }
+[ "${GITHUB_ACTIONS:-}" = true ] && [ "${RUNNER_ENVIRONMENT:-}" = github-hosted ] &&
+  [ "${GITHUB_REF:-}" = refs/heads/main ] || fail "run Verify Mac setup on main in GitHub Actions"
+[ -x /opt/homebrew/bin/brew ] || fail "Homebrew missing on the runner"
+[ -x /Library/Developer/CommandLineTools/usr/bin/git ] || fail "Command Line Tools missing on the runner"
+
+cd "$(dirname "$0")/.."
+echo "macOS $(sw_vers -productVersion) / $(uname -m) / $GITHUB_SHA"
+temp=$(cd "$RUNNER_TEMP" && pwd -P)
+home=$(mktemp -d "$temp/dot-setup.XXXXXXXX")
+trap 'rm -rf "$home"' EXIT
+work=$home/code/$GITHUB_REPOSITORY
+live=$home/.local/share/dotfiles/live
+record=$home/.local/state/dotfiles/dotfiles-dot-toml.sha256
+log=$home/install.log
+
+# Keep the checkout token, agent sockets and personal configuration out.
+install_mac() {
+  env -i HOME="$home" PATH=/usr/bin:/bin:/usr/sbin:/sbin GIT_TERMINAL_PROMPT=0 \
+    DOTFILES_REPO="$GITHUB_REPOSITORY" /bin/sh install.sh --yes --no-apply >"$log" 2>&1
+}
+
+echo "Clone over HTTPS and stop for missing personal values"
+status=0
+install_mac || status=$?
+[ "$status" = 1 ] && grep -Fq 'cp dot.toml.example dot.toml' "$log" &&
+  [ ! -e "$work/dot.toml" ] && [ ! -e "$live" ] || fail "expected a stop after cloning"
+[ "$(git -C "$work" rev-parse HEAD)" = "$GITHUB_SHA" ] || fail "clone differs from the dispatched revision"
+[ "$(git -C "$work" remote get-url origin)" = "https://github.com/$GITHUB_REPOSITORY.git" ] ||
+  fail "unexpected clone origin"
+
+echo "Restore the example through the test 1Password command"
+mkdir "$home/bin"
+ln -s "$PWD/tests/mocks/system" "$home/bin/op"
+[ -x "$home/bin/op" ] || fail "missing 1Password test command"
+cp dot.toml.example "$home/document"
+env -i HOME="$home" PATH="$home/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
+  "$work/bin/dot" conf restore
+cmp -s "$home/document" "$work/dot.toml" || fail "restored values differ"
+[ -s "$record" ] || fail "missing backup record"
+digest=$(shasum -a 256 < "$home/document")
+printf '%s\n' "${digest%% *}" > "$home/expected-record"
+cmp -s "$home/expected-record" "$record" || fail "backup checksum differs"
+
+target=$(readlink -f "$work/dot.toml")
+for pass in resume repeat; do
+  echo "Run setup ($pass) through the check report"
+  install_mac || fail "$pass failed before completing setup"
+  if grep -Fxq '==> Applying' "$log"; then fail "unexpected apply"; fi
+  grep -Fq -e 'Stopped before applying (--no-apply)' -e 'Nothing to change.' "$log" ||
+    fail "expected a stop before apply"
+  grep -Fxq '  ✓ dot.toml backup' "$log" || fail "check did not confirm the backup"
+  [ "$(git -C "$live" rev-parse HEAD)" = "$GITHUB_SHA" ] || fail "live revision changed"
+  [ ! -L "$work/dot.toml" ] && [ -L "$live/dot.toml" ] && [ "$(readlink -f "$live/dot.toml")" = "$target" ] ||
+    fail "live link does not point to the working copy"
+  cmp -s "$home/document" "$work/dot.toml" || fail "setup changed the restored values"
+  cmp -s "$home/expected-record" "$record" || fail "setup changed the backup record"
+
+  # Missing apps, accounts and SSH keys are expected here. Keep raw reports private.
+  awk '/^  ~ / { drift++ } /^  [!?] / { errors++ }
+       END { printf "Differences: %d. Failed or unverified checks: %d.\n", drift, errors }' "$log"
+done
+echo "Verified recovery and repeat setup without apply."
