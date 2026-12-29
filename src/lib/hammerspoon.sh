@@ -2,7 +2,6 @@
 # 1 with a diagnostic when it cannot list processes. Only silence means
 # there was no match.
 HS_LINKED=0
-HS_LINK_CHANGED=0
 HS_TILES=0
 
 hs_process() {
@@ -40,20 +39,55 @@ hs_check() {
   end_setting
 }
 
-# Only an apply that includes the linked config should open a stopped
-# Hammerspoon when its files already match.
+hs_links() {
+  begin_setting "hammerspoon config linked"
+  for f in init.lua windows.lua; do
+    link "config/home/.hammerspoon/$f" "$HOME/.hammerspoon/$f"
+  done
+  end_setting
+}
+
+# Check both inputs before changing either the links or the shortcuts.
+# A tile-only command uses the current config without changing its links.
+hs_sources_ready() {
+  dir=$HOME/.hammerspoon
+  if [ "$HS_LINKED" = 1 ]; then
+    live_exists || { fail "link: no live copy at ~/.local/share/dotfiles/live; run dot update"; return 1; }
+    dir=$DOT_LIVE/config/home/.hammerspoon
+  fi
+  for f in init.lua windows.lua; do
+    if [ ! -f "$dir/$f" ] || [ ! -r "$dir/$f" ]; then
+      if [ "$HS_LINKED" = 1 ]; then
+        fail "Hammerspoon: $f isn't in the live copy or cannot be read. Check dot update."
+      else
+        fail "Hammerspoon: cannot read $f. Run dot check windows."
+      fi
+      return 1
+    fi
+  done
+}
+
+# Called only after successful reconciliation. An unrelated setting can fail
+# without suppressing the restart needed for a repaired link.
 hs_start() {
-  [ "$DOT_MODE" = apply ] && [ "$HS_LINKED" = 1 ] || return 0
-  [ ! -s "$DOT_DRIFT" ] || return 0
-  # Wait for tile validation before queuing a restart for changed links.
-  if [ "$HS_LINK_CHANGED" = 1 ]; then
+  [ "$DOT_MODE" = apply ] || return 0
+  if [ "$HS_LINKED" = 1 ]; then
+    hs_links
+    for f in init.lua windows.lua; do
+      if [ ! -r "$HOME/.hammerspoon/$f" ] ||
+         [ "$(readlink "$HOME/.hammerspoon/$f")" != "$DOT_LIVE/config/home/.hammerspoon/$f" ]; then
+        fail "Hammerspoon: cannot verify the $f link."
+        return
+      fi
+    done
+  fi
+  # $1 preserves the tile change across hs_links, which resets DOT_CHANGED.
+  if [ "$1" = 1 ] || [ "$DOT_CHANGED" = 1 ]; then
     DOT_CHANGED=1
     restart Hammerspoon
     return
   fi
-  # A queued restart already opens a closed app at the end of apply.
-  grep -qxF Hammerspoon "$DOT_RESTARTS" && return 0
-
+  [ "$HS_LINKED" = 1 ] || return 0
   hs_process
   case $HS_PROCESS in
     running) return 0 ;;
@@ -85,9 +119,16 @@ hs_install_tiles() (
 hs_reconcile() {
   # $1 is the command scope. $2 records a configuration read or parse error.
   tiles=$HOME/.hammerspoon/tiles
-  if [ "$1" = partial ] && [ ! -s "$HS_WORK/desired" ]; then return 0; fi
+  if [ "$1" = partial ] && [ ! -s "$HS_WORK/desired" ] && [ "$HS_LINKED" = 0 ]; then return 0; fi
   if [ "$2" = 1 ]; then
     unverified "Cannot determine desired tiles" "Check the declarations and run dot check." "tiles"
+    return
+  fi
+  if [ "$DOT_MODE" = apply ] && [ "$HS_LINKED" = 1 ]; then
+    hs_sources_ready || return 0
+  fi
+  if [ "$1" = partial ] && [ ! -s "$HS_WORK/desired" ]; then
+    hs_start 0
     return
   fi
   missing=0 newline=1
@@ -128,17 +169,17 @@ hs_reconcile() {
   begin_setting "hammerspoon tile"
   if [ -s "$HS_WORK/changes" ]; then
     if [ "$DOT_MODE" = apply ]; then
+      if [ "$HS_LINKED" = 0 ]; then hs_sources_ready || return 0; fi
       if ! hs_install_tiles; then
         fail "Cannot replace tiles. Check permissions, hard links or concurrent edits."
         return
       fi
-      # shellcheck disable=SC2034 # restart reads DOT_CHANGED.
       DOT_CHANGED=1
-      restart Hammerspoon
     elif [ "$1" = windows ]; then
       note "Run 'dot apply windows' to reconcile these shortcuts."
     fi
     while read -r key old new; do changed "$key" "$old" "$new"; done < "$HS_WORK/changes"
   fi
   end_setting
+  hs_start "$DOT_CHANGED"
 }

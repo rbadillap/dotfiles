@@ -29,8 +29,11 @@ shortcuts to `~/.hammerspoon/tiles`, turns off macOS's own edge tiling
 (`windows native-tiling false`) and opens Hammerspoon if it is closed.
 
 When apply changes a link or shortcut, it restarts Hammerspoon once after
-all the files are ready. If everything already matches, apply leaves a
-running app alone and opens a closed app once.
+both Lua files and the shortcuts are ready. A failure in another setting
+can still make apply exit with an error. Look for `Restarted Hammerspoon.`
+to see whether the restart succeeded. If a Lua file is missing or a
+shortcut is invalid, fix the reported problem and retry. With matching
+files, apply leaves a running app alone and opens a closed app once.
 
 `⌘⌥←` and `⌘⌥→` switch tabs in Chrome, Dia and Zed; Hammerspoon takes them
 first.

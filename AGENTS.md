@@ -302,7 +302,9 @@ tables.
   - `hs_process` and `hs_check` in hammerspoon.sh (current user only,
     distinguish a stopped app from an inconclusive lookup)
   - `hs_start` in hammerspoon.sh (open a stopped Hammerspoon when files
-    match and coordinate one restart after link or shortcut changes)
+    match and coordinate one restart after link or shortcut changes.
+    Gate the restart on the Hammerspoon inputs, independently of errors
+    in other settings)
   - `link` in link.sh (symlinks a `config/home/` file into `~`, pointing
     into the live copy; backs up an existing file instead of overwriting it)
   - `live_copy` in live.sh (the live copy exists and sits at origin's main;

@@ -72,10 +72,10 @@ run_setting() {
     set -- "$@" "$word"
     n=$((n - 1))
   done
-  if [ "$fn" = hammerspoon_tile ]; then
-    hammerspoon_tile "$@"
-    return
-  fi
+  # Hammerspoon reports its settings together after collecting shortcuts.
+  case $fn in
+    hammerspoon_tile|hammerspoon_config) "$fn" "$@"; return ;;
+  esac
   begin_setting "$topic $name$shown"
   "$fn" "$@"
   end_setting
@@ -136,9 +136,7 @@ run() {
     run_setting "$@"
   fi
   hs_reconcile "$HS_SCOPE" "$HS_INVALID"
-  if [ "$DOT_MODE" = apply ]; then
-    hs_start
-  elif [ "$#" -le 1 ]; then
+  if [ "$DOT_MODE" = check ] && [ "$#" -le 1 ]; then
     hs_check
   fi
   report

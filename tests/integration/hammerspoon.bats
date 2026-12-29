@@ -375,3 +375,57 @@ reconcile() {
   echo 'alt+cmd+left 0 30' >> "$tiles"
   unsafe_tiles "Manual shortcut conflict"
 }
+
+@test "Hammerspoon reloads a repaired link despite an unrelated mise failure" {
+  windows
+  mock mise
+  echo running > "$HOME/process"
+  rm "$config/init.lua"
+  echo 'mise tools installed' > "$REPO/config/unrelated.conf"
+
+  dot_result 1 "? mise tools" $'killall Hammerspoon\nopen Hammerspoon' apply
+  [[ -L "$config/init.lua" && "$output" == *"Restarted Hammerspoon."* ]]
+  rm "$REPO/config/unrelated.conf"
+  dot_result 0 "config linked" "" apply
+}
+
+@test "Hammerspoon waits for both Lua sources before applying a resize" {
+  windows
+  echo running > "$HOME/process"
+  cp "$config/tiles" original
+  rm "$live/config/home/.hammerspoon/windows.lua"
+  sed -i '' 's/left 0-25/left 0-33/' "$REPO/config/windows.conf"
+
+  dot_result 1 "windows.lua" "" apply windows
+  cmp original "$config/tiles"
+  cp "$REPO/config/home/.hammerspoon/windows.lua" "$live/config/home/.hammerspoon/"
+  dot_result 0 "Restarted Hammerspoon" $'write tiles\nkillall Hammerspoon\nopen Hammerspoon' apply windows
+  grep -qx 'cmd+opt+left 0 33' "$config/tiles"
+  dot_result 0 "config linked" "" apply windows
+}
+
+@test "Hammerspoon defers link repair until the tile file is valid" {
+  windows
+  echo running > "$HOME/process"
+  rm "$config/windows.lua"
+  cp "$config/tiles" original
+  echo '# >>> [cmd+x]' >> "$config/tiles"
+  dot_result 1 "Cannot reconcile tiles" "" apply windows
+  [[ ! -L "$config/windows.lua" ]]
+  cp original "$config/tiles"
+  dot_result 0 "Restarted Hammerspoon" $'killall Hammerspoon\nopen Hammerspoon' apply windows
+  dot_result 0 "config linked" "" apply windows
+}
+
+@test "Hammerspoon tile-only apply preserves the file until the current Lua links are readable" {
+  windows
+  echo running > "$HOME/process"
+  cp "$config/tiles" original
+  rm "$config/windows.lua"
+  dot_result 1 "cannot read windows.lua" "" apply hammerspoon tile cmd+opt+left 0-33
+  cmp original "$config/tiles"
+  [[ ! -L "$config/windows.lua" ]]
+  dot_result 0 "Restarted Hammerspoon" $'killall Hammerspoon\nopen Hammerspoon' apply hammerspoon config linked
+  dot_result 0 "config linked" "" apply hammerspoon config linked
+  cmp original "$config/tiles"
+}

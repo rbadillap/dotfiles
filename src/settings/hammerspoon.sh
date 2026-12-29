@@ -6,8 +6,9 @@
 # it loads (windows.lua) are links to this repo's config/home/.hammerspoon/.
 # Full and file checks report the process separately from the configured
 # shortcuts. Test window movement manually.
-# Apply restarts Hammerspoon after link or shortcut changes and opens it
-# if stopped. The config enables Launch on Login when loaded.
+# Apply waits for both Lua files and valid shortcuts, then restarts once
+# after link or shortcut changes. With matching files it opens a stopped
+# app. The config enables Launch on Login when loaded.
 hammerspoon_config() {
   if [ "$#" != 1 ] || [ "$1" != linked ]; then
     # shellcheck disable=SC2034 # An invalid declaration cannot authorize removals.
@@ -15,13 +16,10 @@ hammerspoon_config() {
     fail "hammerspoon config: expected linked"
     return
   fi
-  for f in init.lua windows.lua; do
-    link "config/home/.hammerspoon/$f" "$HOME/.hammerspoon/$f"
-  done
-  # shellcheck disable=SC2034 # Read by hs_start after all shortcuts are written.
+  # Apply links only after the shortcuts are ready. Check can inspect them now.
+  # shellcheck disable=SC2034 # Read by hs_reconcile and hs_start.
   HS_LINKED=1
-  # shellcheck disable=SC2034 # Defer the restart until hs_start.
-  if [ "$DOT_CHANGED" = 1 ]; then HS_LINK_CHANGED=1; fi
+  if [ "$DOT_MODE" = check ]; then hs_links; fi
 }
 
 # hammerspoon tile <combo> <from>-<to>   the shortcut puts the focused window
